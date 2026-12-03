@@ -1,8 +1,16 @@
 # BMW Motor Sound MGU App
 
+## Audio-Dateikorrektur 0.4.2
+
+Die mitgelieferten Aufnahmen liegen jetzt direkt im App-Code. Der Motorsound kann seine Audiodaten erzeugen, wenn der installierte App-Ordner keine einzelnen PCM-Dateien enthält. Der Paketbau prüft alle 16 Aufnahmen, die App prüft sie beim Laden erneut. Die Lautsprecherausgabe am BMW wurde noch nicht bestätigt.
+
+Im MGU Store die bereits verwendete GitHub-Quelle aktualisieren. Erst wenn **LUXO Motor Sound 0.4.2** angezeigt wird, **Aktualisieren** wählen. App-ID und Einstellungen bleiben erhalten. Ist der Audio-Dienst 0.4.1 bereits installiert, genügt das App-Update. [Installation und Fehlerbehebung](docs/installation-mgu-store.md)
+
+Wenn du ein zusätzliches Aufnahme-Paket ausgewählt hast und es fehlt, wähle **Einstellungen → Motorsound → Aufnahme-Paket → Mitgeliefert**. Der Diagnosebericht nennt bei einem fehlenden oder unlesbaren Zusatzpaket den betroffenen Pfad.
+
 ## Reparatur 0.4.1 · 23. November 2026
 
-**Update der bestehenden App: Quelle `patryklars6/BMW-Motor-Sound-MGU-App`, Branch `codex/luxo-sound-tuning-020`.** App und Audio-Dienst tragen Version **0.4.1**. [Pull Request #1](https://github.com/patryklars6/BMW-Motor-Sound-MGU-App/pull/1) · [Technischer Reparaturbericht](docs/reparatur-0.4.1.md)
+Version 0.4.1 führte die Routen- und Socket-Diagnose ein. [Pull Request #1](https://github.com/patryklars6/BMW-Motor-Sound-MGU-App/pull/1) · [Technischer Reparaturbericht](docs/reparatur-0.4.1.md)
 
 **Die Klangqualität der bisherigen 0.4.0-Arbeitsproben wurde vom Nutzer abgelehnt. Sie ist nicht freigegeben.** Die kurzen Rev-Schleifen, gemeinsame Turboaufnahme und fehlenden gemessenen RPM-/Laststufen erfüllen das gewünschte Realsound-Ziel noch nicht. Für M5 F90 und BMW M fehlen geeignete bestätigte Originalaufnahmen. 0.4.0 wird auf den erneuten ausdrücklichen Auftrag als Update mit neuem Audiomodus bereitgestellt, **nicht als bestätigter realistischer Motorsound für alle ID7-Systeme**. [Klanganalyse und noch benötigte Aufnahmen](docs/sound-quality-0.4.0.md)
 
@@ -58,13 +66,13 @@ Für die untenstehenden Hörproben: App-Pegel/Pegelgrenze **60 %**, Pop-Intensit
 
 ## Installation und Update über den MGU Store
 
-**Bestehende GitHub-Quelle im MGU Store verwenden: Branch codex/luxo-sound-tuning-020, Update 0.4.1.** Der neue **BMW-Medienmodus** ist ausdrücklich auswählbar. Er verwendet eine verwaltete Stereo-Unterhaltungsquelle, ersetzt die Musikquelle und folgt der BMW-Lautstärke. Der bisherige separate Mischpfadmodus bleibt erhalten. **Keine universelle ID7-Freigabe; Lautsprecherausgabe und vollständiges Update im BMW noch nicht bestätigt.** [Audiopfad und Einrichtung](docs/audiopfad-0.4.0.md)
+**Die bestehende GitHub-Quelle im MGU Store aktualisieren und die angebotene App-Version prüfen.** Der **BMW-Medienmodus** ist ausdrücklich auswählbar. Er verwendet eine verwaltete Stereo-Unterhaltungsquelle, ersetzt die Musikquelle und folgt der BMW-Lautstärke. Der bisherige separate Mischpfadmodus bleibt erhalten. Die Lautsprecherausgabe und der vollständige Updatevorgang im BMW wurden noch nicht bestätigt. [Audiopfad und Einrichtung](docs/audiopfad-0.4.0.md)
 
 Voraussetzung ist der Community-Store [robertnisipeanu/mgu-store](https://github.com/robertnisipeanu/mgu-store), nicht der offizielle BMW ConnectedDrive Store. Die App ist für **iDrive 7** deklariert. Eine allgemeine Freigabe sämtlicher MGU-Firmwarestände besteht nicht. Der Store muss Repository-Quellen, Python-App-Builds und Tool-Abhängigkeiten unterstützen; der Dienst benötigt `mgu-python >= 1.0.2`. [Tatsächliche Store-Paketspezifikation](https://github.com/robertnisipeanu/mgu-store/blob/d878bed5ce5848d0c1ce852be23fac539e434a0b/docs/PUBLISHING.md)
 
 1. Im BMW den **MGU Store** öffnen und die vorhandene Quelle `patryklars6/BMW-Motor-Sound-MGU-App` aktualisieren. Falls die Quelle noch fehlt: **Einstellungen → Quelle hinzufügen / Settings → Add source**, Repository-Namen eintragen.
-2. Den Branch **`codex/luxo-sound-tuning-020`** auswählen. Auf `main` liegt die aktuelle Anleitung; der beauftragte App-Code liegt im Entwicklungsbranch.
-3. Bei **LUXO Motor Sound** die angebotene Version **0.4.1** prüfen und **Aktualisieren** wählen. Nur bei bisher fehlgeschlagener Erstinstallation **Installieren** wählen. Eine Deinstallation ist nicht vorgesehen.
+2. Den bereits für diese Installation gewählten Branch beibehalten, damit der Store das Paket der vorhandenen Quelle zuordnet.
+3. Bei **LUXO Motor Sound** die angebotene Version **0.4.2** prüfen und **Aktualisieren** wählen. Nur bei bisher fehlgeschlagener Erstinstallation **Installieren** wählen. Eine Deinstallation ist nicht vorgesehen.
 4. Der echte Store plant `mgu-python >= 1.0.2`, danach **`luxo-motor-audio >= 0.4.1`**, danach die vorhandene App. Bereits ausreichend neue Komponenten werden übersprungen. Das Audio-Paket enthält **zwei getrennte socket-aktivierte Dienste**: PCM-Ausgabe und Diagnose/USB-Export. Beide werden über das Tool-Manifest eingerichtet; keine manuelle Dienstinstallation ist vorgesehen. Die Python-Laufzeit muss bereits vorhanden oder aus einer Store-Quelle verfügbar sein, sonst verweigert der Store den Plan. Falls ausstehende Dienste gemeldet werden, den Store-Hinweis zum nächsten regulären Head-Unit-Start beachten. Keine erzwungenen Neustarts während der Fahrt.
 5. Die App öffnen. Sie startet im **nativen BMW-Menü**. Unter **Audio-Diagnose** Dienstversion, Erreichbarkeit, Socket und Fehler prüfen. Die Diagnose läuft auch nach dem App-Start automatisch.
 6. Bei verfügbarem kompatiblem `mgu-render/1` mit Touch-Routing **LUXO-Oberfläche** öffnen. Jede grafische Unterseite besitzt **Zurück**, **Hauptmenü** und **BMW-Menü**. Bei Renderer-Ausfall steht das native Menü als Rückfallebene bereit.

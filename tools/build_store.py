@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Build an ID7 OAP package without redistributing the BMW SDK."""
 import argparse
+import base64
 import gzip
 import hashlib
 import importlib.util
@@ -16,10 +17,14 @@ import tarfile
 import tempfile
 import zipfile
 import zlib
+from patch_runtime import patch_runtime
+from build_soundpack import REQUIRED
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 ID = "patryklars6_motor_sound"
 KIT = ROOT / "vendor" / "idrive7-kit.zip"
+FONT_ATLAS = ROOT / "vendor" / "luxo-fonts.zip"
+FONT_ATLAS_SHA256 = "39ccb95d9bec9509f7f9554623fdcb818dcdf394fa1fc3bdfe0eab6549449907"
 KIT_SHA256 = "bd9c0bdf4034ea9b21cbfb5caf867c97a366359e8338d247148ad5748b923ab6"
 
 def write_json(file, value):
@@ -54,12 +59,41 @@ def patch_builder(path):
         "    shutil.copy(os.path.join(SDK, 'index.js'), os.path.join(src, 'node_modules', 'oap-sdk', 'index.js'))\n": "",
         "    shutil.copy(os.path.join(SDK, 'package.json'), os.path.join(src, 'node_modules', 'oap-sdk', 'package.json'))\n": "",
         "    shutil.copytree(os.path.join(KIT, 'tools', 'oapgen'), os.path.join(stage, 'oapgen'))\n": "",
+        "                elif kindi in ('graphic',):": "                elif kindi == 'tworow':\n                    rows = [{'Text1stRow': {'value': label, 'type': 'Text'}, 'Text2ndRow': {'value': '', 'type': 'Text'}}]\n                elif kindi in ('graphic',):",
     }
     for old, new in edits.items():
         if source.count(old) != 1:
             raise ValueError("Unexpected iDrive App Kit source: " + old.strip())
         source = source.replace(old, new)
     path.write_text(source, encoding="utf-8")
+
+def bundle_recordings(javascript, audio):
+    manifest = json.loads((audio / "manifest.json").read_text(encoding="utf-8"))
+    if (manifest.get("schema"), manifest.get("sampleRate"), manifest.get("channels"), manifest.get("format")) != (1, 24000, 1, "S16LE"):
+        raise ValueError("Invalid built-in audio format")
+    if set(manifest["sounds"]) != set(REQUIRED):
+        raise ValueError("Incomplete built-in audio bank")
+    samples = {}
+    for name in REQUIRED:
+        row = manifest["sounds"][name]
+        if not re.fullmatch(r"[a-z0-9-]+\.pcm", row["file"]) or type(row["frames"]) is not int or not 16 <= row["frames"] <= 240000:
+            raise ValueError("Invalid built-in audio entry: " + name)
+        pcm = (audio / row["file"]).read_bytes()
+        if len(pcm) != row["frames"] * 2 or hashlib.sha256(pcm).hexdigest() != row["sha256"]:
+            raise ValueError("Invalid built-in audio bytes: " + name)
+        samples[name] = base64.b64encode(pcm).decode("ascii")
+    module = javascript / "recorded-audio.js"
+    source = module.read_text(encoding="utf-8")
+    marker = "const BUILTIN = null;"
+    if source.count(marker) != 1:
+        raise ValueError("Missing built-in audio marker")
+    bank = json.dumps({"manifest": manifest, "samples": samples}, ensure_ascii=True, separators=(",", ":"))
+    module.write_text(source.replace(marker, "const BUILTIN = " + bank + ";"), encoding="utf-8")
+    (javascript / "audio.pack").unlink(missing_ok=True)
+    metadata = javascript / "audio"
+    metadata.mkdir()
+    for name in ("manifest.json", "sources.json", "ATTRIBUTION.md"):
+        shutil.copy2(audio / name, metadata / name)
 
 def stage_app(work, app_id, app_dir):
     archive = KIT.read_bytes()
@@ -68,8 +102,14 @@ def stage_app(work, app_id, app_dir):
     with zipfile.ZipFile(io.BytesIO(archive)) as kit:
         kit.extractall(work)
     runtime = work / "kit" / "runtime"
+    fonts = FONT_ATLAS.read_bytes()
+    if hashlib.sha256(fonts).hexdigest() != FONT_ATLAS_SHA256:
+        raise ValueError("LUXO glyph atlas checksum mismatch")
+    with zipfile.ZipFile(io.BytesIO(fonts)) as atlas:
+        atlas.extractall(runtime / "fonts")
     # Required by the kit's general-purpose context; LUXO uses its own read-only adapter.
     (runtime / "signals.js").write_text("'use strict';\nmodule.exports = {};\n", encoding="utf-8")
+    patch_runtime(runtime)
     upstream = work / "kit" / "tools" / "build.py"
     patch_builder(upstream)
     target = work / "apps" / app_id
@@ -90,6 +130,7 @@ def stage_app(work, app_id, app_dir):
     builder.build(app_id)
 
     package = work / "dist" / app_id / "source"
+    bundle_recordings(package / "javascript", target / "audio")
     shutil.rmtree(package / "node_modules")
     metadata_path = package / "package.json"
     metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
