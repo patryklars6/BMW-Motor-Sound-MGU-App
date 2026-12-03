@@ -83,10 +83,10 @@ async function main() {
     }), null, null);
     const appEntry = catalog.components.find(entry => entry.id === spec.id);
     const toolEntry = catalog.components.find(entry => entry.id === audio.id);
-    check('real Store catalog agrees on app, tool and required version 0.4.1', () => {
+    check('real Store catalog agrees on app version and audio tool dependency', () => {
         assert.deepEqual(catalog.skipped, []);
-        assert.equal(appEntry.version, '0.4.1'); assert.equal(toolEntry.version, '0.4.1');
-        assert.equal(appEntry.requires[audio.id], '0.4.1'); assert.equal(spec.requires[audio.id], '0.4.1');
+        assert.equal(appEntry.version, spec.version); assert.equal(toolEntry.version, audio.version);
+        assert.equal(appEntry.requires[audio.id], audio.version); assert.equal(spec.requires[audio.id], audio.version);
         assert.equal(toolEntry.requires['mgu-python'], '1.0.2');
     });
 
@@ -124,6 +124,10 @@ async function main() {
             [spec.id]: '0.3.0' }, false)));
         assert.deepEqual(plan.map(item => item.id), ['luxo-motor-audio', spec.id]);
     });
+    check('real Store upgrades the app alone when the required audio tool is already installed', () => {
+        const plan = planner({ 'mgu-python': '1.0.2', [audio.id]: audio.version, [spec.id]: '0.4.1' }, false);
+        assert.deepEqual(Array.from(plan, item => item.id), [spec.id]);
+    });
     check('real Store refuses the app when no installed or available Python satisfies the audio tool', () => {
         assert.throws(() => planner({ 'mgu-python': '1.0.1' }, false), /needs mgu-python 1\.0\.2 or newer/);
     });
@@ -141,7 +145,7 @@ async function main() {
     const good = deploy(audioFile);
     check('real deployer check accepts the complete rebuilt 0.4.1 audio archive', () => {
         assert.equal(good.exit, 0, good.stdout + good.stderr);
-        assert.ok(good.stdout.includes('luxo-motor-audio ' + spec.version + ' ok'));
+        assert.ok(good.stdout.includes('luxo-motor-audio ' + audio.version + ' ok'));
         assert.match(good.stdout, /sockets\.target\.wants/);
     });
     check('real deployer installation preflight accepts 0.4.1 without installing it', () => {
@@ -204,7 +208,7 @@ async function main() {
     check('real deployer validates the app archive with its unchanged ID and ID7 declaration', () => {
         const stage = path.join(work, 'app-stage'); fs.mkdirSync(stage);
         const descriptor = good.context.validateArtifact(appFile, stage);
-        assert.equal(descriptor.id, 'patryklars6_motor_sound'); assert.equal(descriptor.version, '0.4.1');
+        assert.equal(descriptor.id, spec.id); assert.equal(descriptor.version, spec.version);
         assert.equal(JSON.stringify(descriptor.hmi), '["ID7"]');
     });
     const previousApp = await tar.untgz(fs.readFileSync(path.join(root, 'packages', 'patryklars6_motor_sound@0.2.1.tgz')), 20 << 20);
@@ -227,13 +231,13 @@ async function main() {
         const result = deploy(optionalPath); assert.equal(result.exit, 0, result.stdout + result.stderr);
         result.context.preflightApp(optionalPath);
     });
-    fs.writeFileSync(path.join(root, 'dist', 'store-preflight-0.4.1.json'), JSON.stringify({
+    fs.writeFileSync(path.join(root, 'dist', 'store-preflight-' + spec.version + '.json'), JSON.stringify({
         upstream: pin.repository, revision: pin.revision, deployerVersion: good.context.VERSION,
         host: process.platform, node: process.version, vehicleTest: false, checks: passed,
         limits: 'Unmodified upstream check/preflight in an isolated fake root; no systemd service start, donor linking, or vehicle install.',
         audioSha256: crypto.createHash('sha256').update(packed).digest('hex')
     }, null, 2) + '\n');
-    fs.writeFileSync(path.join(root, 'dist', 'mgu-deploy-0.4.1-check.log'), logs.join('\n'));
+    fs.writeFileSync(path.join(root, 'dist', 'mgu-deploy-' + spec.version + '-check.log'), logs.join('\n'));
     console.log('Passed ' + passed.length + ' upstream Store/deployer checks; source ' + pin.revision);
 }
 main().catch(error => { console.error(error); process.exitCode = 1; }).finally(() => {

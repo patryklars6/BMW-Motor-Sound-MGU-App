@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Build an ID7 OAP package without redistributing the BMW SDK."""
 import argparse
+import base64
 import gzip
 import hashlib
 import importlib.util
@@ -17,6 +18,7 @@ import tempfile
 import zipfile
 import zlib
 from patch_runtime import patch_runtime
+from build_soundpack import REQUIRED
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 ID = "patryklars6_motor_sound"
@@ -65,6 +67,34 @@ def patch_builder(path):
         source = source.replace(old, new)
     path.write_text(source, encoding="utf-8")
 
+def bundle_recordings(javascript, audio):
+    manifest = json.loads((audio / "manifest.json").read_text(encoding="utf-8"))
+    if (manifest.get("schema"), manifest.get("sampleRate"), manifest.get("channels"), manifest.get("format")) != (1, 24000, 1, "S16LE"):
+        raise ValueError("Invalid built-in audio format")
+    if set(manifest["sounds"]) != set(REQUIRED):
+        raise ValueError("Incomplete built-in audio bank")
+    samples = {}
+    for name in REQUIRED:
+        row = manifest["sounds"][name]
+        if not re.fullmatch(r"[a-z0-9-]+\.pcm", row["file"]) or type(row["frames"]) is not int or not 16 <= row["frames"] <= 240000:
+            raise ValueError("Invalid built-in audio entry: " + name)
+        pcm = (audio / row["file"]).read_bytes()
+        if len(pcm) != row["frames"] * 2 or hashlib.sha256(pcm).hexdigest() != row["sha256"]:
+            raise ValueError("Invalid built-in audio bytes: " + name)
+        samples[name] = base64.b64encode(pcm).decode("ascii")
+    module = javascript / "recorded-audio.js"
+    source = module.read_text(encoding="utf-8")
+    marker = "const BUILTIN = null;"
+    if source.count(marker) != 1:
+        raise ValueError("Missing built-in audio marker")
+    bank = json.dumps({"manifest": manifest, "samples": samples}, ensure_ascii=True, separators=(",", ":"))
+    module.write_text(source.replace(marker, "const BUILTIN = " + bank + ";"), encoding="utf-8")
+    (javascript / "audio.pack").unlink(missing_ok=True)
+    metadata = javascript / "audio"
+    metadata.mkdir()
+    for name in ("manifest.json", "sources.json", "ATTRIBUTION.md"):
+        shutil.copy2(audio / name, metadata / name)
+
 def stage_app(work, app_id, app_dir):
     archive = KIT.read_bytes()
     if hashlib.sha256(archive).hexdigest() != KIT_SHA256:
@@ -100,10 +130,7 @@ def stage_app(work, app_id, app_dir):
     builder.build(app_id)
 
     package = work / "dist" / app_id / "source"
-    # The kit packs data folders; our PCM reader needs individual local files.
-    if (target / "audio").is_dir():
-        shutil.copytree(target / "audio", package / "javascript" / "audio")
-        (package / "javascript" / "audio.pack").unlink(missing_ok=True)
+    bundle_recordings(package / "javascript", target / "audio")
     shutil.rmtree(package / "node_modules")
     metadata_path = package / "package.json"
     metadata = json.loads(metadata_path.read_text(encoding="utf-8"))

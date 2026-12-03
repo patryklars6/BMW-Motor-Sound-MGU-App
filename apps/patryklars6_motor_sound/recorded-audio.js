@@ -5,15 +5,23 @@ const path = require('path');
 const crypto = require('crypto');
 const ROOT = path.join(__dirname, 'audio');
 const INSTALLED_ROOT = '/var/opt/luxo-soundpack/current/audio';
+const BUILTIN = null; // Replaced by the Store builder from the verified PCM bank.
 const cache = new Map();
+function audioError(error) {
+    if (error.code === 'ENOENT') return 'Audiodatei fehlt: ' + error.path;
+    if (error.code === 'EACCES' || error.code === 'EPERM') return 'Audiodatei nicht lesbar: ' + error.path;
+    return String(error.message || error);
+}
 function recordings(directory, reload) {
     directory = directory || ROOT;
     if (reload) cache.delete(directory);
     if (cache.has(directory)) return cache.get(directory);
+    const embedded = directory === ROOT ? BUILTIN : null;
     const result = { sounds: {}, motors: {}, error: null, sampleRate: 24000,
+        source: embedded ? 'embedded' : directory === ROOT ? 'source-files' : 'local-files',
         quality: { status: 'unverified', productionReady: false } };
     try {
-        const manifest = JSON.parse(fs.readFileSync(path.join(directory, 'manifest.json'), 'utf8'));
+        const manifest = embedded ? embedded.manifest : JSON.parse(fs.readFileSync(path.join(directory, 'manifest.json'), 'utf8'));
         result.quality = manifest.quality || result.quality;
         if (manifest.schema !== 1 || manifest.sampleRate !== 24000 || manifest.channels !== 1 || manifest.format !== 'S16LE') throw Error('Unsupported audio bank format');
         let total = 0;
@@ -21,7 +29,7 @@ function recordings(directory, reload) {
             const row = manifest.sounds[name];
             if (!/^[a-z0-9-]+\.pcm$/.test(row.file) || !Number.isInteger(row.frames) || row.frames < 16 || row.frames > 240000) throw Error('Invalid sample entry');
             if (row.referenceRpm !== null && (!Number.isFinite(row.referenceRpm) || row.referenceRpm < 400 || row.referenceRpm > 12000)) throw Error('Invalid playback RPM calibration');
-            const bytes = fs.readFileSync(path.join(directory, row.file));
+            const bytes = embedded ? Buffer.from(embedded.samples[name], 'base64') : fs.readFileSync(path.join(directory, row.file));
             total += bytes.length;
             if (total > 12000000 || bytes.length !== row.frames * 2 || crypto.createHash('sha256').update(bytes).digest('hex') !== row.sha256) throw Error('Audio bank checksum mismatch: ' + name);
             const values = new Float32Array(row.frames);
@@ -37,7 +45,7 @@ function recordings(directory, reload) {
         ['spool', 'release', 'stop', 'crack-1', 'crack-2', 'crack-3'].forEach(id => {
             if (!result.sounds[id]) throw Error('Missing effect recording: ' + id);
         });
-    } catch (error) { result.error = String(error.message || error); result.sounds = {}; }
+    } catch (error) { result.error = audioError(error); result.sounds = {}; result.motors = {}; }
     if (cache.size >= 4) cache.delete(cache.keys().next().value);
     cache.set(directory, result);
     return result;

@@ -30,7 +30,7 @@ mgu.run({
         const synth = new Synth();
         const pacing = new AudioClock();
         const engine = { blocks: 0, frames: 0, active: false, lastPeak: 0, source: 'vehicle recording development bank',
-            soundQuality: synth.audio.bank.quality,
+            soundQuality: synth.audio.bank.quality, bankSource: synth.audio.bank.source,
             error: synth.error, events: synth.events, background: true };
         const diagnostics = new AudioDiagnostics({ vehicle, output, settings, spec, dataDir, engine, effective: mode => effective(mode) });
         const get = key => settings.get(key);
@@ -57,6 +57,7 @@ mgu.run({
             const active = synth.wantsAudio(data, cfg);
             engine.error = synth.error; engine.pack = synth.currentPack;
             engine.soundQuality = synth.audio.bank.quality;
+            engine.bankSource = synth.audio.bank.source;
             if (!active) {
                 engine.active = false;
                 engine.tailActive = false;

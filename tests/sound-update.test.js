@@ -31,6 +31,23 @@ test('Five factory voices use distinct licensed field recordings and every shipp
     assert.ok(fs.existsSync(path.join(__dirname, '../apps/patryklars6_motor_sound/audio/ATTRIBUTION.md')));
 });
 
+test('The built app generates PCM with no separate audio directory', t => {
+    assert.ok(process.env.LUXO_TEST_PACKAGE, 'Run via tests/run_checks.py');
+    const javascript = path.join(process.env.LUXO_TEST_PACKAGE, 'javascript');
+    const temp = fs.mkdtempSync(path.join(process.env.LUXO_TEST_PACKAGE, 'audio-isolated-'));
+    t.after(() => fs.rmSync(temp, { recursive: true, force: true }));
+    for (const file of ['recorded-audio.js', 'recorded-synth.js', 'sound-events.js']) {
+        fs.copyFileSync(path.join(javascript, file), path.join(temp, file));
+    }
+    const { RecordedAudio } = require(path.join(temp, 'recorded-audio.js'));
+    const bank = new RecordedAudio().bank;
+    assert.equal(bank.error, null);
+    assert.equal(bank.source, 'embedded');
+    const { RecordedSynth } = require(path.join(temp, 'recorded-synth.js'));
+    const mix = () => [[.5, .5], [.5, .5], [.5, .5], [.5, .5]];
+    assert.ok(peak(new RecordedSynth(mix).render(state(), cfg(), 2)) > 0);
+});
+
 test('PCM pacing follows elapsed time despite coarse or late timer callbacks and never creates an unbounded burst', () => {
     const clock = new AudioClock(); let blocks = 0;
     for (let ms = 0; ms <= 10000; ms += 31.25) blocks += clock.due(ms);
@@ -53,7 +70,7 @@ test('An optional local recording bank is loaded and validated without executabl
 test('Choosing a missing optional pack fails silent and choosing the built-in bank restores audio', () => {
     const synth = new Synth(), optional = cfg({ audioPack: 'installed' });
     assert.equal(peak(synth.render(state(), optional, 2)), 0);
-    assert.ok(synth.error);
+    assert.match(synth.error, /Audiodatei fehlt: .*manifest\.json/);
     assert.ok(peak(synth.render(state(), cfg({ audioPack: 'builtin' }), 2)) > 0);
     assert.equal(synth.error, null);
 });

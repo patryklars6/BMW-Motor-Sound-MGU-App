@@ -141,7 +141,10 @@ class AudioDiagnostics {
     }
     gate() {
         const data = this.vehicle.snapshot(), cfg = this.effective ? this.effective(data.mode) : null;
-        if (this.engine && this.engine.error) return 'Klangdateien nicht nutzbar: ' + this.engine.error;
+        if (this.engine && this.engine.error) {
+            if (cfg && cfg.audioPack === 'installed') return 'Optionales Aufnahme-Paket nicht lesbar · unter Einstellungen → Motorsound → Aufnahme-Paket „Mitgeliefert“ wählen. ' + this.engine.error;
+            return 'Mitgelieferte Klangbank nicht nutzbar: ' + this.engine.error;
+        }
         if (!cfg) return 'Konfiguration nicht erfasst';
         if (!cfg.enabled) return 'Motorsound ausgeschaltet';
         if (this.engine && this.engine.tailActive) return 'Kurzer Nachklang nach bestätigtem Motorstopp';
