@@ -103,7 +103,7 @@ function hero(cv, x, y, w, h, values, data, toggle, accent) {
     cv.line(px,py-15,px,py-1,3,c);
     cv.text(values.enabled?'SOUND AN':'SOUND AUS',x+92,y+31,24,c,{font:'bold'});
     cv.text(values.status.length>29?values.status.slice(0,27)+'…':values.status,x+92,y+57,17,accent.dim);
-    cv.text(values.studio?'Studio-Synthese':'Aufnahmebank',x+92,y+81,18,accent.text);
+    cv.text(values.real?'Real V8 Aufnahme':values.studio?'Studio-Synthese':'Aufnahmebank',x+92,y+81,18,accent.text);
     interactive(cv,x+9,y+6,310,h-12,toggle,'sound-power');
     const dataTiles=[
       ['U/MIN',Number.isFinite(data.rpm)?Math.round(data.rpm):'–'],
@@ -159,7 +159,8 @@ function drawHome(cv, data, values, actions) {
     hero(cv, x, 74, w, heroHeight, values, data, actions.power, accent);
     const profileY = 74 + heroHeight + 12;
     cv.text('Soundprofile', x + 6, profileY + 23, 27, accent.text, { font: 'bold' });
-    pill(cv,x+w-260,profileY-3,260,32,values.studio?'Studio · 24 Klänge':'Studio entdecken',values.studio,actions.studio,'studio-library',accent);
+    if(actions.mix) pill(cv,x+w-520,profileY-3,250,32,({background:'Mix: Leise',balanced:'Mix: Mittel',direct:'Mix: Kräftig'})[values.mixPriority]||'Mix: Leise',false,actions.mix,'mix-priority',accent);
+    pill(cv,x+w-260,profileY-3,260,32,values.studio?'Studio · 25 Klänge':'Studio entdecken',values.studio,actions.studio,'studio-library',accent);
     const cw = (w - (PROFILE_CARDS.length - 1) * 10) / PROFILE_CARDS.length;
     PROFILE_CARDS.forEach((profile, i) => pill(cv, x + i * (cw + 10), profileY + 33, cw, 43 + 0.03 * extra,
         profile.name, profile.id === values.selected, () => actions.select(profile.id), 'home-' + profile.id, accent));
@@ -170,7 +171,8 @@ function drawHome(cv, data, values, actions) {
     const rowsY = toneY + 35;
     const rowHeight = 36 + 0.12 * extra;
     card(cv, x, rowsY, w, 3 * rowHeight, accent.panel, accent.line);
-    const sliders = ROWS.map(([key, label], i) =>
+    const rows=values.real?[['engine','Motoranteil (EQ)'],['exhaust','Auspuffanteil (EQ)'],['bass','Bass-Anteil']]:ROWS;
+    const sliders = rows.map(([key, label], i) =>
         toneRow(cv, x, rowsY + i * rowHeight, w, rowHeight, label, key, values.effects[key], actions, accent));
 
     const footerY = rowsY + 3 * rowHeight + 13;
@@ -198,7 +200,7 @@ function drawInfo(cv, nav, version, accentName) {
     cv.text('LUXO Motor Sound', x + 33, y + 64, 39, accent.text, { font: 'bold' });
     cv.text('iDrive 7  ·  Version ' + version, x + 35, y + 107, 25, accent.dim);
     const help = [
-        ['1. Klangprofil wählen', 'Unter Studio: 24 Syntheseprofile. Aufnahmebank bleibt verfügbar.'],
+        ['1. Klangprofil wählen', 'Unter Studio: Real V8 und 24 Syntheseprofile. Aufnahmebank bleibt verfügbar.'],
         ['2. Pop & Bangs und Turbo', 'Im Profil einschalten; Lautstärke, Härte, Häufigkeit und Schalt-Effekte anpassen.'],
         ['3. Zurück und Hauptmenü', 'Jede Grafikseite hat beide Tasten. BMW-Menü öffnet die native Bedienung.'],
         ['4. Hintergrund und Nachklang', 'Läuft bei aktiver MGU weiter. Motor-Aus-Nachklang nur bei gemeldetem Stillstand und P.'],

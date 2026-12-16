@@ -1,8 +1,8 @@
 {
   "id": "patryklars6_motor_sound",
   "title": "LUXO Motor Sound",
-  "description": "LUXO Studio: Live-Fahrzeugdaten, Aufnahmebank und 24 synthetische Klangprofile für iDrive 7. Optionale CarPlay-Mischung.",
-  "version": "0.5.0",
+  "description": "LUXO Studio: Live-Fahrzeugdaten, Real V8 Aufnahmen und 24 synthetische Klangprofile für iDrive 7. Optionale CarPlay-Mischung.",
+  "version": "0.5.1",
   "vendor": "patryklars6",
   "loggingId": "LUXO",
   "iconGlyph": "gauge",
@@ -3486,9 +3486,16 @@
         ]
       ]
     },
-    {"key": "soundEngine", "label": "Klang-Engine", "type": "choice", "default": "recorded", "options": [["recorded", "Aufnahmen (Original)"], ["studio", "LUXO Studio (Synthese)"]], "group": "Motorsound"},
-    {"key": "studioProfile", "label": "Studio-Klangprofil", "type": "choice", "default": "auto", "options": [["auto", "Nach bisherigem Profil"], ["luxo_touring", "LUXO V8 Touring"], ["luxo_d530", "LUXO 530d Sport"], ["luxo_gt", "LUXO V12 Grand Touring"], ["inline6", "Inline-6 Turbo"], ["v8_cross", "V8 Biturbo"], ["v8_muscle", "V8 Muscle"], ["v8_flat", "V8 Flat-Plane"], ["v10", "V10 Racing"], ["v12", "V12 GT"], ["inline4", "Inline-4 Turbo"], ["inline5", "Inline-5 Turbo"], ["flat6", "Flat-6 NA"], ["flat4", "Flat-4 Rumble"], ["rotary", "Twin Rotor"], ["f1_v6", "Formula V6 Hybrid"], ["diesel4", "Diesel Inline-4"], ["diesel6", "Diesel Inline-6"], ["diesel_v6", "Diesel V6 Biturbo"], ["diesel_v8", "Diesel V8 Biturbo"], ["diesel_pickup", "Straight-Pipe Diesel"], ["diesel_truck", "Big Rig Diesel"], ["vtwin", "V-Twin"], ["ev_pulse", "EV Pulse"], ["turbine", "Jet Turbine"]], "group": "Motorsound", "when": {"soundEngine": "studio"}},
+    {"key": "soundEngine", "label": "Klang-Engine", "type": "choice", "default": "recorded", "options": [["recorded", "Aufnahmen (Original)"], ["studio", "LUXO Studio (Aufnahme / Synthese)"]], "group": "Motorsound"},
+    {"key": "studioProfile", "label": "Studio-Klangprofil", "type": "choice", "default": "auto", "options": [["auto", "Nach bisherigem Profil"], ["real_v8_novitec", "Real V8 · NOVITEC"], ["luxo_touring", "LUXO V8 Touring"], ["luxo_d530", "LUXO 530d Sport"], ["luxo_gt", "LUXO V12 Grand Touring"], ["inline6", "Inline-6 Turbo"], ["v8_cross", "V8 Biturbo"], ["v8_muscle", "V8 Muscle"], ["v8_flat", "V8 Flat-Plane"], ["v10", "V10 Racing"], ["v12", "V12 GT"], ["inline4", "Inline-4 Turbo"], ["inline5", "Inline-5 Turbo"], ["flat6", "Flat-6 NA"], ["flat4", "Flat-4 Rumble"], ["rotary", "Twin Rotor"], ["f1_v6", "Formula V6 Hybrid"], ["diesel4", "Diesel Inline-4"], ["diesel6", "Diesel Inline-6"], ["diesel_v6", "Diesel V6 Biturbo"], ["diesel_v8", "Diesel V8 Biturbo"], ["diesel_pickup", "Straight-Pipe Diesel"], ["diesel_truck", "Big Rig Diesel"], ["vtwin", "V-Twin"], ["ev_pulse", "EV Pulse"], ["turbine", "Jet Turbine"]], "group": "Motorsound", "when": {"soundEngine": "studio"}},
     {"key": "torqueMax", "label": "Referenzdrehmoment", "type": "number", "default": 820, "steps": [400, 500, 600, 700, 800, 820, 900, 1000, 1200], "unit": "Nm", "group": "Motorsound", "when": {"soundEngine": "studio"}},
+    {"key": "realV8_engine", "label": "Motoranteil (EQ)", "type": "number", "default": 75, "steps": [0, 10, 20, 30, 40, 50, 55, 60, 65, 70, 75, 80, 90, 100], "unit": "%", "group": "Real V8"},
+    {"key": "realV8_engineOn", "label": "Motoranteil (EQ) ein", "type": "bool", "default": true, "group": "Real V8"},
+    {"key": "realV8_exhaust", "label": "Auspuffanteil (EQ)", "type": "number", "default": 75, "steps": [0, 10, 20, 30, 40, 50, 55, 60, 65, 70, 75, 80, 90, 100], "unit": "%", "group": "Real V8"},
+    {"key": "realV8_exhaustOn", "label": "Auspuffanteil (EQ) ein", "type": "bool", "default": true, "group": "Real V8"},
+    {"key": "realV8_bass", "label": "Bass-Anteil", "type": "number", "default": 55, "steps": [0, 10, 20, 30, 40, 50, 55, 60, 65, 70, 75, 80, 90, 100], "unit": "%", "group": "Real V8"},
+    {"key": "realV8_bassOn", "label": "Bass-Anteil ein", "type": "bool", "default": true, "group": "Real V8"},
+    {"key": "mixPriority", "label": "Musik / Motorsound", "type": "choice", "default": "background", "options": [["background", "Hintergrund"], ["balanced", "Ausgewogen"], ["direct", "Kräftig"]], "group": "Motorsound"},
     {"key": "audioRoute", "label": "Audio-Ausgabepfad", "type": "choice", "default": "standard", "options": [["standard", "LUXO Audio (bisher)"], ["carplay", "CarPlay Mix (Equalizer nötig)"]], "group": "Motorsound"},
     {"key": "autoGraphics", "label": "Grafik automatisch öffnen", "type": "bool", "default": true, "group": "Oberfläche"}
   ],

@@ -95,6 +95,33 @@ def bundle_recordings(javascript, audio):
     for name in ("manifest.json", "sources.json", "ATTRIBUTION.md"):
         shutil.copy2(audio / name, metadata / name)
 
+def bundle_real_v8(javascript, audio):
+    manifest = json.loads((audio / "manifest.json").read_text(encoding="utf-8"))
+    if (manifest.get("schema"),manifest.get("sampleRate"),manifest.get("channels"),manifest.get("format")) != (1,24000,1,"S16LE"):
+        raise ValueError("Invalid Real V8 bank")
+    expected = {(layer,rpm) for layer,rpms in (("on",range(1000,8001,1000)),("off",range(2000,9001,1000))) for rpm in rpms}
+    if {(r["layer"],r["rpm"]) for r in manifest["loops"]} != expected or len(manifest["loops"]) != 16:
+        raise ValueError("Incomplete Real V8 bank")
+    samples = {}
+    for row in manifest["loops"]:
+        name = f'{row["layer"]}-{row["rpm"]}.pcm'
+        if row["file"] != name or not 256 <= row["frames"] <= 120000:
+            raise ValueError("Invalid Real V8 entry")
+        pcm = (audio / name).read_bytes()
+        if len(pcm) != row["frames"]*2 or hashlib.sha256(pcm).hexdigest() != row["sha256"]:
+            raise ValueError("Invalid Real V8 checksum")
+        samples[name] = base64.b64encode(pcm).decode("ascii")
+    module = javascript / "real-v8.js"
+    source = module.read_text(encoding="utf-8")
+    marker = "const EMBEDDED_REAL = null;"
+    if source.count(marker) != 1: raise ValueError("Missing Real V8 marker")
+    bank = json.dumps({"manifest":manifest,"samples":samples},ensure_ascii=True,separators=(",",":"))
+    module.write_text(source.replace(marker,"const EMBEDDED_REAL = "+bank+";"),encoding="utf-8")
+    metadata = javascript / "real-v8"
+    metadata.mkdir(exist_ok=True)
+    for name in ("manifest.json","ATTRIBUTION.md"):
+        shutil.copy2(audio/name,metadata/name)
+
 def stage_app(work, app_id, app_dir):
     archive = KIT.read_bytes()
     if hashlib.sha256(archive).hexdigest() != KIT_SHA256:
@@ -131,6 +158,7 @@ def stage_app(work, app_id, app_dir):
 
     package = work / "dist" / app_id / "source"
     bundle_recordings(package / "javascript", target / "audio")
+    bundle_real_v8(package / "javascript", target / "real-v8")
     for notice in ("ACTIVE-SOUND-GPL-3.0.txt", "ACTIVE-SOUND-NOTICES.txt"):
         if (target / notice).exists():
             shutil.copy2(target / notice, package / "javascript" / notice)

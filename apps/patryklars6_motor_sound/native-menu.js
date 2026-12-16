@@ -121,6 +121,7 @@ class NativeMenu {
                 row('Pegelgrenze', s.display('limit'), () => this.open({ kind: 'values', key: 'limit' })),
                 row('Audio erneut prüfen', 'Verbindung zum Audio-Dienst testen', () => out.retry()),
                 row('Audio-Ausgabepfad', s.display('audioRoute'), () => this.open({ kind: 'values', key: 'audioRoute' })),
+                row('Musik / Motorsound', s.display('mixPriority'), () => this.open({ kind: 'values', key: 'mixPriority' })),
                 row('Parallele Musik', 'CarPlay Mix: Equalizer DSP 0.4.2 + laufende Musik'),
                 row('BMW-Lautstärke', 'Unabhängigkeit hängt vom RAM- und Verstärkerpfad ab')];
         }
@@ -144,12 +145,12 @@ class NativeMenu {
             row('Einstellungen', 'Jede Änderung wird automatisch in data/settings.json gespeichert.'),
             row('Kein Ton', out.detail || 'Audio-Diagnose öffnen und vorhandene Ausgänge prüfen.'),
             row('Fahrzeugdaten', 'Nur echte Daten. Optionaler kurzer Nachklang nach gemeldetem Motorstopp in P.'),
-            row('Klangbank', '24 Studio-Syntheseprofile oder bisherige Aufnahmebank. Keine bestätigten BMW-Originalaufnahmen.'),
+            row('Klangbank', 'Real V8, 24 Syntheseprofile oder bisherige Aufnahmebank. Keine bestätigten BMW-Originalaufnahmen.'),
             row('Pop & Bangs', 'Pro Profil einschalten. Intensität, Lautstärke, Härte und Häufigkeit getrennt einstellen.'),
             row('Schalt-Effekte', 'Turbo/Knall brauchen gemeldete Gänge. Keine Gangschätzung aus Drehzahl oder Geschwindigkeit.'),
             row('Hintergrund', 'Sound läuft ohne geöffnetes Menü, solange MGU aktiv ist und frische Fahrzeugdaten vorliegen.'),
             row('Audiomodus', 'Audio-Diagnose: BMW-Medienquelle ist Stereo, ersetzt Musik und folgt BMW-Lautstärke.'),
-            row('MGU-Store-Update', '0.5.0 zum Fahrzeugtest: bestehende GitHub-Quelle aktualisieren.')];
+            row('MGU-Store-Update', '0.5.1 zum Fahrzeugtest: bestehende GitHub-Quelle aktualisieren.')];
     }
 
     async render() {

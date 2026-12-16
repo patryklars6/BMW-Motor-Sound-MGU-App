@@ -119,16 +119,23 @@ function resolveSettings(get, mode) {
         center: route.id === 'engine' ? percent(value('engineCenter'), route.center) : 0,
         trim: percent(value(route.id + 'RouteGain'), 1)
     }));
+    if (get('soundEngine')==='studio' && select(get('studioProfile'),profileId).kind==='recording') {
+        voice.engine=percent(get('realV8_engine'),.75);voice.engineGain=get('realV8_engineOn')===false?0:1;
+        voice.exhaust=percent(get('realV8_exhaust'),.75);voice.exhaustGain=get('realV8_exhaustOn')===false?0:1;
+        voice.bass=percent(get('realV8_bass'),.55);voice.bassGain=get('realV8_bassOn')===false?0:1;
+    }
     const level = percent(get('level'), 0.3);
     const limit = percent(get('limit'), 0.55);
     const ceiling = Math.min(level, limit);
+    const mixPriority = ['background','balanced','direct'].indexOf(get('mixPriority'))>=0?get('mixPriority'):'background';
+    const mixFactor = {background:.50,balanced:.78,direct:1}[mixPriority];
     return {
         auto, soundEngine: get('soundEngine') === 'studio' ? 'studio' : 'recorded',
         studioProfile: get('studioProfile') || 'auto', torqueMax: Number(get('torqueMax')) > 0 ? Number(get('torqueMax')) : 820,
         audioRoute: get('audioRoute') === 'carplay' ? 'carplay' : 'standard',
         audioPack: get('audioPack') === 'installed' ? 'installed' : 'builtin', profileId, profileLabel: get('soundEngine') === 'studio' && profileId ? select(get('studioProfile'),profileId).name : individual ? 'Individual' : profileId ? preset.label : null,
-        speaker, voice, routes, level, limit, ceiling,
-        gain: ceiling * speaker.trim * (drive ? drive.level : 1),
+        speaker, voice, routes, level, limit, ceiling, mixPriority,
+        gain: ceiling * speaker.trim * (drive ? drive.level : 1) * mixFactor,
         enabled: get('enabled') === true
     };
 }
@@ -160,12 +167,12 @@ class Synth extends RecordedSynth {
         if (engine !== this.activeEngine) {
             this.activeEngine = engine; this.reset(); this.error = engine === 'studio' ? null : this.audio.bank.error;
         }
-        if (engine === 'studio') return this.studio.allows(data,cfg);
+        if (engine === 'studio') {const ok=this.studio.allows(data,cfg);this.error=this.studio.error;return ok;}
         return super.wantsAudio(data,cfg);
     }
     render(data,cfg,channels) {
         if (cfg.soundEngine === 'studio') {
-            if (!this.wantsAudio(data,cfg)) return Buffer.alloc(FRAMES*channels*2);
+            if (!this.wantsAudio(data,cfg)) {const error=this.studio.error;this.studio.reset();this.studio.error=error;return Buffer.alloc(FRAMES*channels*2);}
             return this.studio.block(data,cfg,channels,channelMatrix);
         }
         return super.render(data,cfg,channels);

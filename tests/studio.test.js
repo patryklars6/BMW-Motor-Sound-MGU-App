@@ -14,8 +14,8 @@ function cfg(profile,overrides){
   Object.assign(values,{enabled:true,autoMode:false,soundEngine:'studio',studioProfile:profile,speakers:'up10'},overrides);
   return resolveSettings(k=>values[k],'comfort');
 }
-test('Studio: 24 profiles each produce distinct audible bounded PCM, real RPM influences frequency, stale RPM mutes',()=>{
-  assert.equal(BANK.length,24);
+test('Studio: 25 profiles each produce distinct audible bounded PCM, real RPM influences frequency, stale RPM mutes',()=>{
+  assert.equal(BANK.length,25);
   const data={rpm:1900,engine:'running',speed:55,stage:'D',gear:4,torque:480,pedal:{value:.7}};
   const hashes=new Set();
   for(const p of BANK){
@@ -27,7 +27,7 @@ test('Studio: 24 profiles each produce distinct audible bounded PCM, real RPM in
     assert.equal(s.studio.engine.tRpm,p.source==='speed'?data.speed/240*p.redline:data.rpm);
     assert.ok(s.render({...data,rpm:null},c,2).every(v=>v===0));
   }
-  assert.equal(hashes.size,24);
+  assert.equal(hashes.size,25);
 });
 test('Studio settings retain original recorded engine as upgrade default; mute and engine-off fail silent',()=>{
   const data={rpm:2300,engine:'running',speed:50,stage:'D',gear:3,torque:500};
@@ -63,4 +63,43 @@ test('CarPlay trust rejects wrong ownership/mode and accepts published root serv
   assert.equal(trusted('/run/mgu-equalizer-dsp/mix.sock',fixture(dir,sock)),true);
   assert.equal(trusted('/run/mgu-equalizer-dsp/mix.sock',fixture({...dir,mode:0o777},sock)),false);
   assert.equal(trusted('/run/mgu-equalizer-dsp/mix.sock',fixture(dir,{...sock,uid:1000})),false);
+});
+
+test('Real V8 uses 16 verified real recording loops and varies with true RPM and load',()=>{
+  const {loadBank,RealV8}=require(path.join(src,'real-v8'));
+  const bank=loadBank();assert.equal(bank.error,null);assert.equal(bank.groups.on.length,8);assert.equal(bank.groups.off.length,8);
+  function block(rpm,load){const synth=new RealV8();synth.setMix(.8,.8,.5);synth.set(rpm,load,true,.5);
+    const l=new Float32Array(960),r=new Float32Array(960);
+    for(let i=0;i<20;i++)synth.render(l,r,960);
+    return Array.from(l);}
+  const on=block(2400,.9),off=block(2400,.01),higher=block(3500,.9);
+  assert.notDeepEqual(on,off);assert.notDeepEqual(on,higher);assert.ok(on.some(x=>Math.abs(x)>.01));
+  assert.ok(on.every(x=>Number.isFinite(x)&&Math.abs(x)<=.361));
+});
+test('Studio profile change crossfades for 120 ms and limits simultaneous voices to two, even during rapid switching',()=>{
+  const s=new Synth(),data={rpm:1900,engine:'running',speed:55,stage:'D',gear:4,torque:480};
+  for(let i=0;i<10;i++)s.render(data,cfg('real_v8_novitec'),2);
+  assert.equal(s.studio.active.profile.id,'real_v8_novitec');
+  s.render(data,cfg('v8_cross'),2);assert.equal(s.studio.previous.profile.id,'real_v8_novitec');assert.equal(s.studio.fade,960);
+  s.render(data,cfg('v12'),2);assert.equal(s.studio.active.profile.id,'v8_cross');assert.equal(s.studio.previous.profile.id,'real_v8_novitec');
+  for(let i=0;i<4;i++)s.render(data,cfg('v12'),2);
+  assert.equal(s.studio.previous,null);
+  s.render(data,cfg('v12'),2);assert.equal(s.studio.active.profile.id,'v12');
+  assert.ok(s.render({...data,rpm:null},cfg('v12'),2).every(x=>x===0));assert.equal(s.studio.previous,null);
+});
+test('User-adjustable background mix changes engine volume, not music or vehicle controls; peak limit retained',()=>{
+  const low=cfg('real_v8_novitec',{mixPriority:'background',level:100,limit:40}),mid=cfg('real_v8_novitec',{mixPriority:'balanced',level:100,limit:40}),high=cfg('real_v8_novitec',{mixPriority:'direct',level:100,limit:40});
+  assert.ok(low.gain<mid.gain&&mid.gain<high.gain);
+  assert.equal(low.ceiling,.4);assert.equal(high.ceiling,.4);
+  const data={rpm:2500,engine:'running',speed:55,stage:'D',gear:4,torque:480};
+  function power(c){const s=new Synth();let b;for(let i=0;i<30;i++)b=s.render(data,c,2);let p=0;for(let i=0;i<b.length;i+=2)p+=b.readInt16LE(i)**2;return p;}
+  assert.ok(power(low)<power(mid));assert.ok(power(mid)<power(high));
+});
+
+test('Real V8 preserves existing profile controls and has independently stored EQ and mute settings',()=>{
+ const c=cfg('real_v8_novitec',{v8_engineOn:false,v8_engine:10,realV8_engine:80,realV8_exhaust:35});
+ assert.equal(c.voice.engine,.8);assert.equal(c.voice.engineGain,1);assert.equal(c.voice.exhaust,.35);
+ const s=new Synth(),data={rpm:1900,engine:'running',speed:55,stage:'D',gear:4,torque:480};
+ assert.ok(s.render(data,cfg('real_v8_novitec',{realV8_engineOn:false,realV8_exhaustOn:false}),2).every(v=>v===0));
+ const old=cfg('v8_cross',{v8_engine:10,realV8_engine:80});assert.equal(old.voice.engine,.1);
 });

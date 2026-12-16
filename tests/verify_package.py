@@ -31,7 +31,7 @@ with tarfile.open(archive, "r:gz") as tar:
     assert meta["mguAppStartType"] == "autostart"
     assert component["id"] == "patryklars6_motor_sound"
     audio = json.loads((ROOT / "tools/component.json").read_text(encoding="utf-8"))
-    assert spec["version"] == "0.5.0"
+    assert spec["version"] == "0.5.1"
     assert component["requires"]["luxo-motor-audio"] == spec["requires"]["luxo-motor-audio"] == audio["version"]
     assert data("config/base.json")["rhmiLoadingEnabled"]
     assert b"require('oap-sdk')" in read("javascript/kit/mgu.js")
@@ -67,5 +67,16 @@ with tarfile.open(archive, "r:gz") as tar:
     assert not any(name.endswith(".pcm") for name in files)
     assert b"EvanBoyerman" in read("javascript/audio/ATTRIBUTION.md")
     assert b"creativecommons.org/licenses/by/4.0" in read("javascript/audio/ATTRIBUTION.md")
+    real_manifest = data("javascript/real-v8/manifest.json")
+    assert len(real_manifest["loops"]) == 16
+    real_assignment = next(line for line in read("javascript/real-v8.js").decode("utf-8").splitlines() if line.startswith("const EMBEDDED_REAL = "))
+    real_bank = json.loads(real_assignment.removeprefix("const EMBEDDED_REAL = ").split("; //",1)[0].removesuffix(";"))
+    assert real_bank["manifest"] == real_manifest
+    for row in real_manifest["loops"]:
+        payload = base64.b64decode(real_bank["samples"][row["file"]], validate=True)
+        assert len(payload) == row["frames"]*2
+        assert hashlib.sha256(payload).hexdigest() == row["sha256"]
+    assert b"NOVITEC" in read("javascript/real-v8/ATTRIBUTION.md")
+    assert b"creativecommons.org/licenses/by/3.0/" in read("javascript/real-v8/ATTRIBUTION.md")
     assert "package/javascript/audio.pack" not in files
 print(f"OK: {archive.name} ({len(files)} files, manifest, ID7 layout, icon, and no BMW SDK)")

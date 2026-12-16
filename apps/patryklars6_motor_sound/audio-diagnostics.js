@@ -134,7 +134,7 @@ class AudioDiagnostics {
             transport: { route: this.output.route || 'standard', detail: this.output.detail || null, state: this.output.state, pcmChannels: this.output.channels,
                 bytesQueuedToSocket: this.output.acceptedBytes || 0, blocks: this.output.blocks || 0 },
             vehicle: data, signalDiagnostics: this.vehicle.diagnostics ? this.vehicle.diagnostics() : null,
-            configuration: cfg ? { enabled: cfg.enabled, profileId: cfg.profileId, automatic: cfg.auto, audioPack: cfg.audioPack, audioRoute: cfg.audioRoute, soundEngine: cfg.soundEngine, studioProfile: cfg.studioProfile,
+            configuration: cfg ? { enabled: cfg.enabled, profileId: cfg.profileId, automatic: cfg.auto, audioPack: cfg.audioPack, audioRoute: cfg.audioRoute, soundEngine: cfg.soundEngine, studioProfile: cfg.studioProfile, mixPriority: cfg.mixPriority,
                 level: cfg.level, limit: cfg.limit, voice: cfg.voice, routes: cfg.routes } : null,
             applicationGate: this.gate(), amplifierSelection: { value: this.settings.get('speakers'), source: 'user setting', automaticallyVerified: false },
             testResult: this.testResult, audibleOutputAutomaticallyVerified: false };

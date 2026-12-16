@@ -359,7 +359,7 @@ test('Individual mode has a dedicated map and never applies a simulated BMW mode
 });
 
 test('Independent layer switches and volumes affect the PCM independently', () => {
-    const manual = { autoMode: false, manualProfile: 'v8' };
+    const manual = { autoMode: false, manualProfile: 'v8', mixPriority: 'direct' };
     const muted = { v8_engineOn: false, v8_turboOn: false, v8_exhaustOn: false };
     const cfg = layer => preferences(Object.assign({}, manual, muted, layer));
     const render = layer => new Synth().render(driving(), cfg(layer), 2);

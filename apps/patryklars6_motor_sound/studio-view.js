@@ -1,5 +1,5 @@
 'use strict';
-const { BANK }=require('./studio');
+const { BANK, PROFILE_PAGES }=require('./studio');
 const { themeFor }=require('./themes');
 const { WIDTH,HEIGHT }=require('./view');
 function button(cv,x,y,w,h,title,active,t,fn,key){
@@ -11,22 +11,22 @@ function button(cv,x,y,w,h,title,active,t,fn,key){
 function drawStudio(cv,cfg,theme,page,actions){
     const t=themeFor(theme),h=HEIGHT+Math.max(0,cv.extra||0);
     cv.fillRect(0,0,WIDTH,h,t.bg);
-    cv.text('24 synthetische Klänge · keine Originalaufnahmen',1560,41,20,t.dim,{align:'right'});
+    cv.text('1 Realaufnahme · 24 Synthese-Klänge',1560,41,20,t.dim,{align:'right'});
     button(cv,36,81,335,48,'Original-Aufnahmen',cfg.soundEngine==='recorded',t,actions.original,'studio-original');
     button(cv,386,81,335,48,'Nach Hauptprofil',cfg.soundEngine==='studio'&&cfg.studioProfile==='auto',t,()=>actions.studioSelect('auto'),'studio-auto');
-    cv.text('Studio nutzt einen gemeinsamen Stereo-Mix; Detailregler beeinflussen den Synthesecharakter.',740,111,18,t.dim);
+    cv.text('Real V8: Aufnahme-Mix · Synthese separat wählbar.',740,111,18,t.dim);
     const list=BANK.slice(page*6,page*6+6),w=500;
     list.forEach((p,i)=>{
         const x=36+(i%3)*514,y=142+Math.floor(i/3)*130,active=cfg.soundEngine==='studio'&&cfg.studioProfile===p.id;
         cv.roundRect(x,y,w,116,13,active?t.fill:t.panel);
         cv.strokeRoundRect(x,y,w,116,13,1.6,active?t.accent:t.line);
         cv.text(p.name,x+23,y+45,29,t.text,{font:'bold'});
-        cv.text(p.id.indexOf('luxo_')===0?'LUXO Abstimmung':p.group+' · Active Sound',x+23,y+82,22,t.dim);
+        cv.text(p.kind==='recording'?'Echte Auspuff-/Motoraufnahmen':p.id.indexOf('luxo_')===0?'LUXO Abstimmung':p.group+' · Active Sound',x+23,y+82,22,t.dim);
         if(cv.own)cv.target(x,y,w,116,()=>actions.studioSelect(p.id),'studio-'+p.id);
     });
     button(cv,36,h-75,240,50,'Zurück',page>0,t,()=>actions.studioPage(-1),'studio-prev');
-    button(cv,1324,h-75,240,50,'Weiter',page<3,t,()=>actions.studioPage(1),'studio-next');
-    cv.text('Seite '+(page+1)+' / 4',800,h-43,23,t.dim,{align:'center'});
+    button(cv,1324,h-75,240,50,'Weiter',page<PROFILE_PAGES-1,t,()=>actions.studioPage(1),'studio-next');
+    cv.text('Seite '+(page+1)+' / '+PROFILE_PAGES,800,h-43,23,t.dim,{align:'center'});
 }
 // Only an on-screen color illustration; no exterior lighting or vehicle commands.
 function parked(d){return d.speed===0&&d.stage==='P'&&d.rpm===0&&d.engine==='off';}

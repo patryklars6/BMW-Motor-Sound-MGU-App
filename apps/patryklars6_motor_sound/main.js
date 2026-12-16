@@ -19,6 +19,7 @@ const { drawSettings } = require('./settings-view');
 const { EFFECTS, channelStatus, drawTuning } = require('./tuning-view');
 const { THEMES, kitTheme } = require('./themes');
 const { drawStudio, drawShow, parked } = require('./studio-view');
+const { PROFILE_PAGES, select: selectStudio } = require('./studio');
 
 const clock = () => process.uptime() * 1000;
 for (const id of Object.keys(THEMES)) {
@@ -60,8 +61,9 @@ mgu.run({
             const active = synth.wantsAudio(data, cfg);
             engine.route = cfg.audioRoute; engine.soundEngine = cfg.soundEngine;
             engine.error = synth.error; engine.pack = synth.currentPack;
-            engine.soundQuality = cfg.soundEngine === 'studio' ? {status:'synthetic-unverified'} : synth.audio.bank.quality;
-            engine.bankSource = cfg.soundEngine === 'studio' ? 'LUXO Studio / Active Sound synthesis' : synth.audio.bank.source;
+            const realStudio=cfg.soundEngine==='studio' && selectStudio(cfg.studioProfile,cfg.profileId).kind==='recording';
+            engine.soundQuality = cfg.soundEngine === 'studio' ? {status:realStudio?'recording-host-test':'synthetic-unverified'} : synth.audio.bank.quality;
+            engine.bankSource = cfg.soundEngine === 'studio' ? (realStudio?'NOVITEC / real V8 recording':'LUXO Studio / Active Sound synthesis') : synth.audio.bank.source;
             if (!active) {
                 engine.active = false;
                 engine.tailActive = false;
@@ -277,8 +279,15 @@ mgu.run({
             return Number.isFinite(value) ? Math.round(Math.max(0, Math.min(100, value))) : 0;
         }
 
+        function realSelected() {
+            const cfg=effective(vehicle.snapshot().mode);
+            return cfg.soundEngine==='studio'&&selectStudio(cfg.studioProfile,cfg.profileId).kind==='recording';
+        }
+        function currentLevelKey(layer) {
+            return realSelected()&&/^(engine|exhaust|bass)(On)?$/.test(layer)?'realV8_'+layer:profileSetting(currentProfile(),layer);
+        }
         function applyLevel(layer, value) {
-            settings.set(profileSetting(currentProfile(), layer), Math.max(0, Math.min(100, value)));
+            settings.set(currentLevelKey(layer), Math.max(0, Math.min(100, value)));
         }
 
         const actions = {
@@ -287,7 +296,8 @@ mgu.run({
             studio: () => go('STUDIO'),
             studioSelect(id) { settings.set('studioProfile',id); settings.set('soundEngine','studio'); if(id!=='auto') settings.set('autoMode',false); },
             original() { settings.set('soundEngine','recorded'); },
-            studioPage(delta) { studioPage=Math.max(0,Math.min(3,studioPage+delta)); physicalTick.kick(); },
+            mix() { const modes=['background','balanced','direct']; const i=modes.indexOf(settings.get('mixPriority')); settings.set('mixPriority',modes[(i+1)%modes.length]); },
+            studioPage(delta) { studioPage=Math.max(0,Math.min(PROFILE_PAGES-1,studioPage+delta)); physicalTick.kick(); },
             showStart() { if (parked(vehicle.snapshot())) showStarted=clock(); physicalTick.kick(); },
             showStop() { showStarted=null; physicalTick.kick(); },
             power: () => actions.toggle(),
@@ -304,15 +314,18 @@ mgu.run({
                 if (settings.get('autoMode') !== false) settings.set('autoMode', false);
             },
             adjust(layer, offset) {
-                const old = level(profileSetting(currentProfile(), layer));
+                const old = level(currentLevelKey(layer));
                 const step = offset > 0 ? Math.floor(old / 10) + 1 : Math.ceil(old / 10) - 1;
                 applyLevel(layer, step * 10);
             },
             flip(layer) {
-                const key = profileSetting(currentProfile(), layer + 'On');
+                const key = currentLevelKey(layer + 'On');
                 settings.set(key, setting(key) !== true);
             },
             reset(requestedProfile) {
+                if(!requestedProfile&&realSelected()){
+                    settings.schema.filter(row=>row.group==='Real V8').forEach(row=>settings.set(row.key,row.default));return;
+                }
                 const profile = editing(requestedProfile || currentProfile());
                 const card = PROFILE_CARDS.find(row => row.id === profile);
                 settings.schema.filter(row => row.group === card.name).forEach(row => {
@@ -349,13 +362,14 @@ mgu.run({
             const cfg = effective(data.mode);
             const profile = editing(cfg.profileId);
             const effects = {};
-            for (const layer of ['turbo', 'exhaust', 'bang']) {
-                effects[layer] = { level: level(profileSetting(profile, layer)), on: setting(profileSetting(profile, layer + 'On')) === true };
+            const real=cfg.soundEngine==='studio'&&selectStudio(cfg.studioProfile,cfg.profileId).kind==='recording';
+            for (const layer of real?['engine','exhaust','bass']:['turbo', 'exhaust', 'bang']) {
+                effects[layer] = { level: level(currentLevelKey(layer)), on: setting(currentLevelKey(layer + 'On')) === true };
             }
             const status = cfg.enabled ? audioStatus(cfg, data, output)
                 : 'Pegel ' + Math.round(cfg.level * 100) + ' %  ·  Grenze ' + Math.round(cfg.limit * 100) + ' %';
             const values = { enabled: cfg.enabled, status, auto: cfg.auto, selected: profile, theme: settings.get('theme'),
-                label: cfg.profileLabel || PROFILE_CARDS.find(card => card.id === profile).name, studio: cfg.soundEngine === 'studio', effects };
+                label: cfg.profileLabel || PROFILE_CARDS.find(card => card.id === profile).name, studio: cfg.soundEngine === 'studio', real, mixPriority:cfg.mixPriority, effects };
             const key = JSON.stringify([values, data.mode, data.rpm, data.speed, data.stage, data.gear, data.torque]);
             return paint('MAIN', key, cv => { sliders = drawHome(cv, data, values, actions); return cv; });
         });
