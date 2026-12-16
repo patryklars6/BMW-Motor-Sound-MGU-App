@@ -1,8 +1,20 @@
 # BMW Motor Sound MGU App
 
-## UPDATE 0.5.2 · Bedienung und Audioweg
+## UPDATE 0.5.3 · Audio-Einrichtung und Versionsanzeige
 
-**Aktuelles MGU-Store-Update für ID7.** Bestehende Quelle aktualisieren, Branch beibehalten, 0.5.2 installieren.
+**Aktuell für iDrive 7 im Community-MGU-Store:** App 0.5.3, LUXO Audio-Dienst 0.4.1 (unverändert), mgu-python mindestens 1.0.2. Die bestehende Quelle aktualisieren; keine Neuinstallation nötig. Version und Kurzbeschreibung erscheinen im Store-Katalog und die App-Version im Cockpit.
+
+- **Audio einrichten:** führt einen lesenden Geräte-/DSP-Check durch und wählt einen bereits freigegebenen separaten Mischpfad oder einen bereit gemeldeten, kompatiblen CarPlay-Mix. CarPlay-Ringzustand 1 (bereit) wie auch 2 (mischt) wird berücksichtigt; konkurrierende Sound-Apps werden nicht verdrängt.
+- Wenn kein passender Weg gemeldet wird, bleibt die Ausgabe stumm. Die App öffnet keine unbekannten OEM-PCMs und ersetzt die Musik nicht automatisch. Die verwaltete BMW-Medienquelle (Stereo ohne parallele Musik) bleibt nur nach bewusster Auswahl möglich.
+- Versionsanzeige, größere Oberfläche, Lautsprecher-Pegel, Real V8 und bestehende Profile/Einstellungen bleiben verfügbar.
+- **148 Prüfungen bestanden** (93 JavaScript, 39 Python, 16 Store/Deployer). [Prüfprotokoll](docs/validation/store-preflight-0.5.3.json). Ein tatsächlicher Fahrzeug-Hörtest steht aus. Die Fotos des G31 zeigen einen erreichbaren Dienst, aber keinen ausgewählten Audioweg.
+
+[Einrichtung und Diagnose](docs/installation-mgu-store.md)
+
+
+## Vorheriges Update 0.5.2 · Bedienung und Audioweg
+
+**Historischer Stand für ID7.** Jetzt 0.5.3 über dieselbe Quelle installieren.
 
 - Start direkt in die LUXO-Grafik bei verfügbarer kompatibler Touch-Oberfläche. Native Rückfallebene bleibt erhalten, bei spätem Rendererstart erneuter automatischer Wechsel.
 - Größere Schrift, Regler und zweizeilige Audio-Diagnose. „Audio einrichten“ und gefundene Geräte stehen direkt vorn.
@@ -112,7 +124,7 @@ Voraussetzung ist der Community-Store [robertnisipeanu/mgu-store](https://github
 
 1. Im BMW den **MGU Store** öffnen und die vorhandene Quelle `patryklars6/BMW-Motor-Sound-MGU-App` aktualisieren. Falls die Quelle noch fehlt: **Einstellungen → Quelle hinzufügen / Settings → Add source**, Repository-Namen eintragen.
 2. Den bereits für diese Installation gewählten Branch beibehalten, damit der Store das Paket der vorhandenen Quelle zuordnet.
-3. Bei **LUXO Motor Sound** die angebotene Version **0.5.2** prüfen und **Aktualisieren** wählen. Nur bei bisher fehlgeschlagener Erstinstallation **Installieren** wählen. Eine Deinstallation ist nicht vorgesehen.
+3. Bei **LUXO Motor Sound** die angebotene Version **0.5.3** prüfen und **Aktualisieren** wählen. Nur bei bisher fehlgeschlagener Erstinstallation **Installieren** wählen. Eine Deinstallation ist nicht vorgesehen.
 4. Der echte Store plant `mgu-python >= 1.0.2`, danach **`luxo-motor-audio >= 0.4.1`**, danach die vorhandene App. Bereits ausreichend neue Komponenten werden übersprungen. Das Audio-Paket enthält **zwei getrennte socket-aktivierte Dienste**: PCM-Ausgabe und Diagnose/USB-Export. Beide werden über das Tool-Manifest eingerichtet; keine manuelle Dienstinstallation ist vorgesehen. Die Python-Laufzeit muss bereits vorhanden oder aus einer Store-Quelle verfügbar sein, sonst verweigert der Store den Plan. Falls ausstehende Dienste gemeldet werden, den Store-Hinweis zum nächsten regulären Head-Unit-Start beachten. Keine erzwungenen Neustarts während der Fahrt.
 5. Die App öffnen. Sie öffnet bei kompatiblem Renderer im Vordergrund automatisch das Cockpit, andernfalls das **native BMW-Menü**. Unter **Audio-Diagnose** Dienstversion, Erreichbarkeit, Socket und Fehler prüfen. Die Diagnose läuft auch nach dem App-Start automatisch.
 6. Bei verfügbarem kompatiblem `mgu-render/1` mit Touch-Routing öffnet sich die **LUXO-Oberfläche** automatisch; sie ist auch im BMW-Menü auswählbar. Jede grafische Unterseite besitzt **Zurück**, **Hauptmenü** und **BMW-Menü**. Bei Renderer-Ausfall steht das native Menü als Rückfallebene bereit.

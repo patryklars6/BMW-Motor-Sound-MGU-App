@@ -150,7 +150,7 @@ class NativeMenu {
             row('Schalt-Effekte', 'Turbo/Knall brauchen gemeldete Gänge. Keine Gangschätzung aus Drehzahl oder Geschwindigkeit.'),
             row('Hintergrund', 'Sound läuft ohne geöffnetes Menü, solange MGU aktiv ist und frische Fahrzeugdaten vorliegen.'),
             row('Audiomodus', 'Audio-Diagnose: BMW-Medienquelle ist Stereo, ersetzt Musik und folgt BMW-Lautstärke.'),
-            row('MGU-Store-Update', '0.5.2 zum Fahrzeugtest: bestehende GitHub-Quelle aktualisieren.')];
+            row('MGU-Store-Update', '0.5.3 zum Fahrzeugtest: bestehende GitHub-Quelle aktualisieren.')];
     }
 
     async render() {

@@ -63,7 +63,7 @@ class AudioDiagnostics {
         this.selected = null; this.channelChoice = 2; this.testResult = null; this.testing = false; this.cancelTest = () => {};
         this.rpc = options.rpc || (value => request(value));
         this.supportRpc = options.supportRpc || (value => request(value, null, true));
-        this.support = null; this.supportError = null;
+        this.support = null; this.supportError = null; this.autoSetupResult = null; this.autoSetupBusy = false;
     }
     refresh(extended) {
         if (this.refreshPromise) {
@@ -129,7 +129,7 @@ class AudioDiagnostics {
         const data = this.vehicle.snapshot(), cfg = this.effective ? this.effective(data.mode) : null;
         return { schema: 1, appId: this.spec.id, appVersion: this.spec.version, createdAt: new Date().toISOString(),
             local: this.local, service: this.service, error: this.error,
-            independentDiagnostics: this.support, independentDiagnosticsError: this.supportError,
+            independentDiagnostics: this.support, independentDiagnosticsError: this.supportError, autoSetup: this.autoSetupResult,
             engine: this.engine ? Object.assign({}, this.engine) : null,
             transport: { route: this.output.route || 'standard', detail: this.output.detail || null, state: this.output.state, pcmChannels: this.output.channels,
                 bytesQueuedToSocket: this.output.acceptedBytes || 0, blocks: this.output.blocks || 0 },
@@ -173,6 +173,29 @@ class AudioDiagnostics {
     async operation(value) {
         try { const result = await this.rpc(value); this.message = 'Gespeichert'; this.version++; return result; }
         catch (error) { this.message = audioErrorText(error.code) || error.message; this.version++; return null; }
+    }
+    // User-requested, read-only discovery first. Reuse an approved overlay,
+    // or select a genuinely running/reachable CarPlay mix. Never guess an
+    // ALSA device name or replace music without separate consent.
+    async autoSetup() {
+        if(this.autoSetupBusy || this.changingMode || this.testing)return;
+        this.autoSetupBusy=true;this.autoSetupResult={state:'checking',detail:'Audiowege werden geprüft'};this.version++;
+        try{
+            await this.refresh(true);
+            const svc=this.service||{},route=svc.route||{},before=this.settings.get('audioRoute');
+            let cp={ready:false,reason:'CarPlay-DSP nicht verfügbar'};
+            if(this.output.carplay && this.output.carplay.readiness)cp=await this.output.carplay.readiness();
+            const approvedOverlay=!!(svc.serviceStarted && !svc.routeError && route.approvedOverlay===true && route.device && route.backend!=='bmw-media-source');
+            const chosen=approvedOverlay && (before!=='carplay'||!cp.ready)?'standard':cp.ready?'carplay':approvedOverlay?'standard':null;
+            if(chosen){
+                this.settings.set('audioRoute',chosen);this.output.retry();
+                this.autoSetupResult={state:'selected',detail:chosen==='carplay'?'CarPlay-Mix gewählt · Fahrzeugton prüfen':'Freigegebenen Mischpfad gewählt · Fahrzeugton prüfen',carplay:cp};
+            }else{
+                const mediaReady=svc.mediaPrerequisites && svc.mediaPrerequisites.state==='requirements-observed';
+                this.autoSetupResult={state:'no-mix',detail:mediaReady?'BMW-Medienquelle möglich · benötigt Zustimmung (Musik wird ersetzt)':'Kein bestätigter Mischweg. Geräte prüfen oder Bericht exportieren.',carplay:cp,mediaReady:!!mediaReady};
+            }
+        }catch(e){this.autoSetupResult={state:'error',detail:String(e.message||e)};}
+        finally{this.autoSetupBusy=false;this.version++;}
     }
     async select() {
         if (await this.operation({ op: 'select', device: this.selected, channels: this.channelChoice, approvedOverlay: true })) {
@@ -257,8 +280,11 @@ class AudioDiagnostics {
         ];
         if (this.page === 'modes') return [
             row('mode-current', 'Gewählter Audiomodus', this.settings.get('audioRoute') === 'carplay' ? 'CarPlay Mix · '+(this.output.detail || 'noch nicht verbunden') : media ? 'BMW-Medienquelle · Stereo' : route.device ? 'Separater Mischpfad' : 'Noch kein Audioweg ausgewählt'),
+            row('mode-auto', 'Automatisch einrichten', this.autoSetupBusy?'Prüfung läuft …':this.autoSetupResult?this.autoSetupResult.detail:'Bekannte Mischwege erkennen und auswählen', this.autoSetupBusy?null:()=>this.autoSetup()),
+            row('mode-auto-result', 'CarPlay-Prüfung', this.autoSetupResult && this.autoSetupResult.carplay ? this.autoSetupResult.carplay.reason : 'Automatische Einrichtung starten'),
+            row('mode-power', 'Motorsound', this.settings.get('enabled')===true?'Ein · '+this.gate():'Aus · zum Einschalten antippen', this.settings.get('enabled')===true?null:()=>{this.settings.set('enabled',true);this.version++;}),
             row('mode-check', 'Audioweg prüfen · ohne Aktivierung', 'Geräte, Medienquelle und Audiomanager anzeigen', () => open('route-check')),
-            row('mode-media', 'BMW-Medienquelle einrichten', 'Stereo · ersetzt Musikquelle · folgt BMW-Lautstärke', () => open('media-consent')),
+            row('mode-media', 'BMW-Medienquelle einrichten', prerequisites.state==='requirements-observed'?'Voraussetzungen erkannt · ersetzt Musik · Stereo':'Voraussetzungen prüfen · ersetzt Musik · Stereo', () => open('media-consent')),
             row('mode-overlay', 'Separaten Mischpfad wählen', 'Bestehender Modus für nachgewiesene Overlay-Ausgänge', () => open('devices')),
             row('mode-carplay', 'CarPlay Mix (Equalizer DSP)', this.settings.get('audioRoute') === 'carplay' ? 'Ausgewählt · laufende CarPlay-Musik erforderlich' : 'Nur bei installiertem kompatiblem Equalizer DSP', () => {this.settings.set('audioRoute','carplay');this.output.retry();this.version++;}),
             row('mode-standard', 'LUXO Audio verwenden', this.settings.get('audioRoute') !== 'carplay' ? 'Ausgewählt · freigegebenen Ausgang wählen' : 'Zum LUXO Audio-Dienst wechseln', () => {this.settings.set('audioRoute','standard');this.output.retry();this.version++;}),
@@ -295,6 +321,7 @@ class AudioDiagnostics {
             row('route-first', 'Gefundene Audiogeräte prüfen', (inventory.devices || []).length + ' sichtbare PCMs · keine automatische Freigabe', () => open('devices')),
             row('refresh', 'Diagnose aktualisieren', this.busy ? 'Läuft' : this.message, () => this.refresh()),
             row('independent', 'Unabhängiger Diagnosezugang', this.support ? 'Erreichbar · ohne PCM-Prozess' : this.supportError ? this.supportError.code + ' · Dateipfad anzeigen' : 'Noch nicht geprüft', () => open('diagnostic-path')),
+            row('app-version', 'LUXO App-Version', this.spec.version),
             row('installed', 'Audio-Dienst installiert', component.installed === true ? component.version : component.installed === false ? 'Nicht gefunden' : 'Unbekannt · ' + (component.error || 'noch nicht geprüft')),
             row('started', 'Audio-Dienst gestartet / erreichbar', service.serviceStarted ? 'Ja · PID ' + service.pid : 'Nicht bestätigt · ' + (this.error ? this.error.code : 'noch nicht geprüft')),
             row('socket', 'Socket-Verbindung', service.serviceStarted ? 'Erfolgreich' : socketInfo.error || 'Noch nicht geprüft'),

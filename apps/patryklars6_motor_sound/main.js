@@ -235,7 +235,7 @@ mgu.run({
         }
 
         function openAudioSetup() {
-            return go('DIAG').then(() => { diagnostics.page = 'modes'; diagnostics.offset = 0; diagnostics.version++; });
+            return go('DIAG').then(() => { diagnostics.page = 'modes'; diagnostics.offset = 0; diagnostics.version++; return diagnostics.autoSetup(); });
         }
         function goSettings(value) {
             return go('CONFIG', () => chooseGroup(value || 'Motorsound'));
@@ -379,7 +379,7 @@ mgu.run({
             }
             const status = cfg.enabled ? audioStatus(cfg, data, output)
                 : 'Pegel ' + Math.round(cfg.level * 100) + ' %  ·  Grenze ' + Math.round(cfg.limit * 100) + ' %';
-            const values = { enabled: cfg.enabled, status, setupNeeded: !!(cfg.audioRoute === 'standard' && (!diagnostics.service || diagnostics.service.routeError)), auto: cfg.auto, selected: profile, theme: settings.get('theme'),
+            const values = { version: ctx.spec.version, enabled: cfg.enabled, status, setupNeeded: !!(cfg.audioRoute === 'standard' ? (!diagnostics.service || diagnostics.service.routeError) : output.state !== 'connected'), auto: cfg.auto, selected: profile, theme: settings.get('theme'),
                 label: cfg.profileLabel || PROFILE_CARDS.find(card => card.id === profile).name, studio: cfg.soundEngine === 'studio', real, mixPriority:cfg.mixPriority, effects };
             const key = JSON.stringify([values, data.mode, data.rpm, data.speed, data.stage, data.gear, data.torque]);
             return paint('MAIN', key, cv => { sliders = drawHome(cv, data, values, actions); return cv; });

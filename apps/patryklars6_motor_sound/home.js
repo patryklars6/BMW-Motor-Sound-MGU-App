@@ -153,6 +153,7 @@ function drawHome(cv, data, values, actions) {
     const height = HEIGHT + Math.max(0, cv.extra || 0);
     const accent = themeFor(values.theme);
     paintTop(cv, height, 'home', actions.nav, accent);
+    if(values.version) cv.text('v'+values.version, WIDTH-28, 39, 29, accent.text, {align:'right',font:'bold'});
     const x = 315, w = WIDTH - x - 20;
     const extra = height - HEIGHT;
     const heroHeight = 99 + 0.12 * extra;

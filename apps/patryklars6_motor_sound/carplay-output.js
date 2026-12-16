@@ -48,6 +48,20 @@ class CarPlayOutput {
         this.channels=0;this.acceptedBytes=0;this.blocks=0;this.socket=null;this.blockedAt=null;
         this.pending=false;this.prime=0;
     }
+    // Only read the DSP status and verify the existing mix endpoint. Never
+    // connect a PCM producer or enable the other component during discovery.
+    async readiness() {
+        try {
+            const st=await this.statusRequest();
+            if(!st.carplay || !st.carplay.enabled)return {ready:false,reason:'CarPlay im Equalizer deaktiviert'};
+            if(st.mix && st.mix.active && st.mix.source!==SOURCE)return {ready:false,reason:'Andere Sound-App nutzt den Mix'};
+            if(!this.check(path.join(this.runtime,'mix.sock')))return {ready:false,reason:'DSP-Mix-Socket fehlt oder Rechte abweichend'};
+            // Upstream live filter: 0=no ring, 1=mapped, 2=mixing.
+            // Requiring 2 before opening would deadlock the first producer.
+            if(st.carplay.active!==true || !st.carplay.filter || ![1,2].includes(st.carplay.filter.mix_state))return {ready:false,reason:'CarPlay-Filter noch nicht bereit'};
+            return {ready:true,reason:st.carplay.filter.mix_state===2?'DSP-Mix aktiv':'DSP-Ring bereit · Musik und Ton am Fahrzeug prüfen'};
+        }catch(e){return {ready:false,reason:String(e.message||e)};}
+    }
     tick(active) {
         if(active===false){if(this.socket||this.pending)this.close();return;}
         const now=this.clock();

@@ -6,7 +6,7 @@
       "kind": "app",
       "path": "apps/patryklars6_motor_sound",
       "title": "LUXO Motor Sound",
-      "description": "iDrive 7 · Fahrzeugdaten und Motorsound. Separater Mischpfad erforderlich.",
+      "description": "Version 0.5.3 · ID7 · Real V8, automatische Audiowegprüfung, Lautsprecher-Mix, größere LUXO-Oberfläche. Fahrzeugtest ausstehend.",
       "mguHmi": [
         "ID7"
       ],
@@ -19,6 +19,12 @@
       },
       "requires": {
         "luxo-motor-audio": "0.4.1"
+      },
+      "texts": {
+        "de": {
+          "title": "LUXO Motor Sound",
+          "description": "Version 0.5.3 · ID7 · Real V8, automatische Audiowegprüfung, Lautsprecher-Mix, größere LUXO-Oberfläche. Fahrzeugtest ausstehend."
+        }
       }
     },
     {
@@ -30,7 +36,8 @@
       ],
       "requires": {
         "mgu-python": "1.0.2"
-      }
+      },
+      "description": "Version 0.4.1 · PCM-Ausgabe und unabhängige Diagnose; für LUXO Motor Sound 0.5.3 erforderlich."
     }
   ]
 }

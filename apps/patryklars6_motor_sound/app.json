@@ -1,8 +1,8 @@
 {
   "id": "patryklars6_motor_sound",
   "title": "LUXO Motor Sound",
-  "description": "LUXO Studio: Live-Motorsound, Real V8, direkte Oberfläche und Audio-Einrichtung für iDrive 7.",
-  "version": "0.5.2",
+  "description": "Version 0.5.3 · LUXO Studio: Live-Motorsound, Real V8, direkte Oberfläche und automatische Audiowegprüfung für iDrive 7.",
+  "version": "0.5.3",
   "vendor": "patryklars6",
   "loggingId": "LUXO",
   "iconGlyph": "gauge",

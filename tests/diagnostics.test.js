@@ -295,3 +295,16 @@ test('Unconfigured audio exposes route setup first without silently selecting an
     d.rows().find(row=>row.id==='mode-check').action();
     assert.equal(d.page,'route-check');assert.deepEqual(choices,[]);
 });
+
+test('Automatic setup selects an existing eligible mix, never an unknown PCM or a shared media source',async()=>{
+    let service={serviceStarted:true,route:null,routeError:{code:'ROUTE_NOT_SELECTED'},mediaPrerequisites:{state:'requirements-observed'}};
+    let carplay={ready:false,reason:'DSP nicht verfügbar'},current='standard',retry=0,writes=[];
+    const d=new AudioDiagnostics({spec,output:{carplay:{readiness:async()=>carplay},retry(){retry++;}},settings:{get(){return current;},set(k,v){current=v;writes.push(v);}},vehicle:{snapshot:()=>({})}});
+    d.refresh=async()=>{d.service=service;};
+    await d.autoSetup();assert.equal(d.autoSetupResult.state,'no-mix');assert.equal(d.autoSetupResult.mediaReady,true);assert.equal(retry,0);assert.deepEqual(writes,[]);
+    carplay={ready:true,reason:'Ring bereit'};await d.autoSetup();
+    assert.equal(d.autoSetupResult.state,'selected');assert.equal(current,'carplay');assert.equal(retry,1);
+    carplay={ready:false,reason:'DSP nicht bereit'};
+    service={serviceStarted:true,route:{approvedOverlay:true,device:'approved-local-pcm'},routeError:null};await d.autoSetup();
+    assert.equal(current,'standard');assert.equal(retry,2);
+});

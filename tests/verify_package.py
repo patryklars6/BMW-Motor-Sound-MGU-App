@@ -31,7 +31,7 @@ with tarfile.open(archive, "r:gz") as tar:
     assert meta["mguAppStartType"] == "autostart"
     assert component["id"] == "patryklars6_motor_sound"
     audio = json.loads((ROOT / "tools/component.json").read_text(encoding="utf-8"))
-    assert spec["version"] == "0.5.2"
+    assert spec["version"] == "0.5.3"
     assert spec["screens"][0]["name"] == "MAIN"
     assert b"const name = entryScreen(), state = ui.comp(name)" in read("javascript/kit/mgu.js")
     assert component["requires"]["luxo-motor-audio"] == spec["requires"]["luxo-motor-audio"] == audio["version"]

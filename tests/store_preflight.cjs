@@ -88,6 +88,8 @@ async function main() {
         assert.equal(appEntry.version, spec.version); assert.equal(toolEntry.version, audio.version);
         assert.equal(appEntry.requires[audio.id], audio.version); assert.equal(spec.requires[audio.id], audio.version);
         assert.equal(toolEntry.requires['mgu-python'], '1.0.2');
+        assert.ok(appEntry.description.includes(spec.version));
+        assert.ok(toolEntry.description.includes(audio.version));
     });
 
     // Load the full, hash-verified upstream Updater unchanged. Adjacent UI,

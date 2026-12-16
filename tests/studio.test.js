@@ -120,3 +120,16 @@ test('Speaker zone presets and independent trims change real five-channel PCM, b
   const recorded=cfg('real_v8_novitec',{soundEngine:'recorded',speakerPreset:'individual',frontGain:0,rearGain:100,centerGain:0});
   const p=peaks(recorded,5);assert.deepEqual([p[0],p[1],p[4]],[0,0,0]);assert.ok(p[2]>0);
 });
+
+test('Read-only CarPlay readiness permits a mapped ring before first producer and refuses competing or inactive DSP',async()=>{
+    let opens=0;let state={carplay:{enabled:true,active:true,filter:{mix_state:1}},mix:{active:false}};
+    const output=new CarPlayOutput(()=>0,{trusted:()=>true,status:async()=>state,connect:()=>{opens++;throw Error('must not connect');}});
+    assert.equal((await output.readiness()).ready,true);
+    state.mix={active:true,source:'active_sound'};
+    assert.equal((await output.readiness()).ready,false);
+    state.mix={active:false};state.carplay.filter.mix_state=0;
+    assert.equal((await output.readiness()).ready,false);
+    state.carplay.filter.mix_state=2;state.carplay.active=false;
+    assert.equal((await output.readiness()).ready,false);
+    assert.equal(opens,0);
+});
