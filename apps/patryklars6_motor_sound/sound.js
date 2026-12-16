@@ -4,6 +4,7 @@ const RATE = 48000;
 const FRAMES = 960;
 const PEAK = 0.36;
 const { RecordedSynth } = require('./recorded-synth');
+const { Studio, select } = require('./studio');
 
 const PROFILES = {
     v6: { label: 'V6 Sound', engine: 0.75, exhaust: 0.56, turbo: 0.23, bass: 0.43, lift: 0.25, voice: [0.85, 0.5, 0.32, 0.13], uneven: 0.08, pulses: 3 },
@@ -122,7 +123,10 @@ function resolveSettings(get, mode) {
     const limit = percent(get('limit'), 0.55);
     const ceiling = Math.min(level, limit);
     return {
-        auto, audioPack: get('audioPack') === 'installed' ? 'installed' : 'builtin', profileId, profileLabel: individual ? 'Individual' : profileId ? preset.label : null,
+        auto, soundEngine: get('soundEngine') === 'studio' ? 'studio' : 'recorded',
+        studioProfile: get('studioProfile') || 'auto', torqueMax: Number(get('torqueMax')) > 0 ? Number(get('torqueMax')) : 820,
+        audioRoute: get('audioRoute') === 'carplay' ? 'carplay' : 'standard',
+        audioPack: get('audioPack') === 'installed' ? 'installed' : 'builtin', profileId, profileLabel: get('soundEngine') === 'studio' && profileId ? select(get('studioProfile'),profileId).name : individual ? 'Individual' : profileId ? preset.label : null,
         speaker, voice, routes, level, limit, ceiling,
         gain: ceiling * speaker.trim * (drive ? drive.level : 1),
         enabled: get('enabled') === true
@@ -149,7 +153,23 @@ function channelMatrix(routes, channels) {
 }
 
 class Synth extends RecordedSynth {
-    constructor() { super(channelMatrix); }
+    constructor() { super(channelMatrix); this.studio = new Studio(); this.activeEngine = 'recorded'; }
+    reset() { super.reset(); if (this.studio) this.studio.reset(); }
+    wantsAudio(data,cfg) {
+        const engine = cfg.soundEngine === 'studio' ? 'studio' : 'recorded';
+        if (engine !== this.activeEngine) {
+            this.activeEngine = engine; this.reset(); this.error = engine === 'studio' ? null : this.audio.bank.error;
+        }
+        if (engine === 'studio') return this.studio.allows(data,cfg);
+        return super.wantsAudio(data,cfg);
+    }
+    render(data,cfg,channels) {
+        if (cfg.soundEngine === 'studio') {
+            if (!this.wantsAudio(data,cfg)) return Buffer.alloc(FRAMES*channels*2);
+            return this.studio.block(data,cfg,channels,channelMatrix);
+        }
+        return super.render(data,cfg,channels);
+    }
 }
 
 module.exports = { RATE, FRAMES, PEAK, MODES, profileSetting, resolveSettings, channelMatrix, Synth };

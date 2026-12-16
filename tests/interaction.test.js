@@ -134,7 +134,7 @@ test('Every graphical submenu has working touch Back, Home and BMW fallback acro
     const h = await harness(t, true);
     const draw = async () => { await h.tick(); return h.frames.get('MAIN_GFX'); };
     const tap = async key => { const frame = await draw(); const target = frame.targets.find(item => item.key === key); assert.ok(target, key); await target.run(); };
-    await h.click('LUXO-Oberfläche');
+    assert.equal(h.physical(), 'MAIN');
     for (let repeat = 0; repeat < 4; repeat++) {
         for (const section of ['modes', 'profiles', 'individual', 'speakers', 'settings', 'design', 'live', 'info', 'audio']) {
             await tap('nav-' + section);
@@ -165,7 +165,7 @@ test('Every graphical submenu has working touch Back, Home and BMW fallback acro
 
 test('BMW native Back and Home buttons use the same graphical history', async t => {
     const h = await harness(t, true);
-    await h.click('LUXO-Oberfläche'); await h.tick();
+    assert.equal(h.physical(), 'MAIN'); await h.tick();
     await h.frames.get('MAIN_GFX').targets.find(item => item.key === 'nav-modes').run();
     await h.button('BTN_BACK'); await h.tick();
     assert.ok(h.frames.get('MAIN_GFX').targets.some(item => item.key === 'home-v8'));
@@ -176,7 +176,7 @@ test('BMW native Back and Home buttons use the same graphical history', async t 
 
 test('All graphical pages share the active canvas and fall back on renderer loss', async t => {
     const h = await harness(t, true);
-    await h.click('LUXO-Oberfläche');
+    assert.equal(h.physical(), 'MAIN');
     await h.tick();
     assert.equal(h.physical(), 'MAIN');
     let canvas = h.frames.get('MAIN_GFX');
@@ -316,7 +316,7 @@ test('Background sends nonzero engine PCM through the real output protocol and s
     await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
     const app = new EventEmitter();
     const background = implementation().background({ app, settings, log: { warn() {} } });
-    background.output.endpoint = { trusted: () => true, open: () => net.createConnection(server.address().port, '127.0.0.1') };
+    background.output.standard.endpoint = { trusted: () => true, open: () => net.createConnection(server.address().port, '127.0.0.1') };
     t.after(() => {
         app.emit('shutdown');
         sockets.forEach(socket => socket.destroy());

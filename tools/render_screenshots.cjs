@@ -107,22 +107,22 @@ async function target(key) {
     await item.run();
 }
 async function home() {
-    await handlers.get('BTN_BMW_MENU')();
-    await nativeClick('LUXO-Oberfläche');
+    await handlers.get('BTN_HOME')();
+    assert.equal(active, 'MAIN');
 }
 
 async function main() {
     fs.mkdirSync(output, { recursive: true });
     await implementation.start(context);
-    assert.equal(active, 'NATIVE');
-    await nativeClick('Lautsprecher');
+    assert.equal(active, 'MAIN');
     // Keep the user's actual selected amplifier in all captures.
     settings.set('speakers', 'up10');
     settings.set('manualProfile', 'v8');
     settings.set('autoMode', false);
-    await nativeClick('Zurück / Hauptmenü');
-    await nativeClick('LUXO-Oberfläche');
     await draw('hauptmenue.png');
+    await target('studio-library');
+    await draw('studio.png');
+    await home();
     await target('nav-live');
     await draw('live-daten.png');
     await home();

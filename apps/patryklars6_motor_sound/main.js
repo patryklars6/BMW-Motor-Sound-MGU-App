@@ -7,6 +7,7 @@ const { Telemetry } = require('./telemetry');
 const { connectVehicle } = require('./vehicle');
 const { resolveSettings, Synth, profileSetting } = require('./sound');
 const { PcmOutput } = require('./output');
+const { CarPlayOutput, RoutedOutput } = require('./carplay-output');
 const { NativeMenu } = require('./native-menu');
 const { AudioDiagnostics } = require('./audio-diagnostics');
 const { AudioClock } = require('./audio-clock');
@@ -17,6 +18,7 @@ const { drawHome, drawInfo } = require('./home');
 const { drawSettings } = require('./settings-view');
 const { EFFECTS, channelStatus, drawTuning } = require('./tuning-view');
 const { THEMES, kitTheme } = require('./themes');
+const { drawStudio, drawShow, parked } = require('./studio-view');
 
 const clock = () => process.uptime() * 1000;
 for (const id of Object.keys(THEMES)) {
@@ -26,7 +28,7 @@ for (const id of Object.keys(THEMES)) {
 mgu.run({
     background({ app, settings, log, spec, dataDir }) {
         const vehicle = new Telemetry(clock);
-        const output = new PcmOutput(clock);
+        const output = new RoutedOutput(new PcmOutput(clock), new CarPlayOutput(clock));
         const synth = new Synth();
         const pacing = new AudioClock();
         const engine = { blocks: 0, frames: 0, active: false, lastPeak: 0, source: 'vehicle recording development bank',
@@ -51,13 +53,15 @@ mgu.run({
             return prefs;
         }
         const timer = setInterval(() => {
-            if (diagnostics.testing || diagnostics.changingMode) { engine.active = false; pacing.reset(); return; }
+            if (diagnostics.testing || diagnostics.changingMode) { engine.active = false; output.close(); pacing.reset(); return; }
             const data = vehicle.snapshot();
             const cfg = effective(data.mode);
+            if (output.route !== cfg.audioRoute) { output.setRoute(cfg.audioRoute); pacing.reset(); synth.reset(); }
             const active = synth.wantsAudio(data, cfg);
+            engine.route = cfg.audioRoute; engine.soundEngine = cfg.soundEngine;
             engine.error = synth.error; engine.pack = synth.currentPack;
-            engine.soundQuality = synth.audio.bank.quality;
-            engine.bankSource = synth.audio.bank.source;
+            engine.soundQuality = cfg.soundEngine === 'studio' ? {status:'synthetic-unverified'} : synth.audio.bank.quality;
+            engine.bankSource = cfg.soundEngine === 'studio' ? 'LUXO Studio / Active Sound synthesis' : synth.audio.bank.source;
             if (!active) {
                 engine.active = false;
                 engine.tailActive = false;
@@ -69,7 +73,7 @@ mgu.run({
             }
             output.tick();
             if (output.channels) {
-                const due = pacing.due(clock());
+                const due = pacing.due(clock()) + output.extraBlocks();
                 engine.clockSkippedBlocks = pacing.skippedBlocks;
                 for (let block = 0; block < due; block++) {
                 const currentData = block ? vehicle.snapshot() : data;
@@ -113,7 +117,8 @@ mgu.run({
         let refreshTuning = () => {};
         let refreshSettings = () => {};
         let refreshProfiles = () => {};
-        const pages = { home: 'MAIN', live: 'LIVE', profiles: 'PROFILES', info: 'INFO', audio: 'DIAG' };
+        const pages = { home: 'MAIN', live: 'LIVE', profiles: 'PROFILES', info: 'INFO', audio: 'DIAG', show: 'SHOW' };
+        let studioPage = 0, showStarted = null;
         const groups = { modes: 'Fahrmodi', speakers: 'Lautsprecher', design: 'Oberfläche' };
         const categories = [...new Set(settings.schema.filter(item => !item.hidden).map(item => item.group))];
 
@@ -121,6 +126,8 @@ mgu.run({
         let physicalTick;
         let nativeMenu;
         let nativeVisible = false;
+        let autoOpened = false;
+        let nativeExplicit = false;
         let opening = null;
         const history = [];
         const capture = () => ({ screen, group, row, choice, tuneProfile, tuneEffect, effectSettings });
@@ -148,6 +155,7 @@ mgu.run({
         }
 
         function openNative() {
+            nativeExplicit = true;
             if (opening) return opening;
             diagnostics.cancelTest();
             nativeVisible = true;
@@ -160,6 +168,7 @@ mgu.run({
         }
 
         function show(to) {
+            if (to !== 'SHOW') showStarted = null;
             screen = to;
             Object.keys(last).forEach(key => { last[key] = null; });
             if (!graphicsReady()) return openNative();
@@ -275,6 +284,12 @@ mgu.run({
         const actions = {
             toggle: () => settings.set('enabled', settings.get('enabled') !== true),
             auto: () => settings.set('autoMode', settings.get('autoMode') === false),
+            studio: () => go('STUDIO'),
+            studioSelect(id) { settings.set('studioProfile',id); settings.set('soundEngine','studio'); if(id!=='auto') settings.set('autoMode',false); },
+            original() { settings.set('soundEngine','recorded'); },
+            studioPage(delta) { studioPage=Math.max(0,Math.min(3,studioPage+delta)); physicalTick.kick(); },
+            showStart() { if (parked(vehicle.snapshot())) showStarted=clock(); physicalTick.kick(); },
+            showStop() { showStarted=null; physicalTick.kick(); },
             power: () => actions.toggle(),
             nav(key) {
                 if (key === 'native') return openNative();
@@ -284,6 +299,7 @@ mgu.run({
             },
             tune: profile => openTuning(profile || currentProfile()),
             select(profile) {
+                if (settings.get('soundEngine') === 'studio') settings.set('studioProfile','auto');
                 if (settings.get('manualProfile') !== profile) settings.set('manualProfile', profile);
                 if (settings.get('autoMode') !== false) settings.set('autoMode', false);
             },
@@ -321,7 +337,7 @@ mgu.run({
             if (last[name] === key) return;
             const canvas = draw(ctx.canvas(WIDTH, HEIGHT));
             if (name !== 'MAIN') navigation(canvas, ({ LIVE: 'Live-Fahrzeugdaten', PROFILES: 'Soundprofile',
-                TUNING: 'Sound-Tuning', CONFIG: group, INFO: 'Hilfe und Anleitung', DIAG: 'Audio-Diagnose' })[name], settings.get('theme'),
+                STUDIO: 'LUXO Studio', SHOW: 'Lichtstudio', TUNING: 'Sound-Tuning', CONFIG: group, INFO: 'Hilfe und Anleitung', DIAG: 'Audio-Diagnose' })[name], settings.get('theme'),
                 { back, home, native: openNative });
             return Promise.resolve(ui.image('MAIN_GFX', canvas)).then(() => {
                 last[name] = key;
@@ -339,8 +355,8 @@ mgu.run({
             const status = cfg.enabled ? audioStatus(cfg, data, output)
                 : 'Pegel ' + Math.round(cfg.level * 100) + ' %  ·  Grenze ' + Math.round(cfg.limit * 100) + ' %';
             const values = { enabled: cfg.enabled, status, auto: cfg.auto, selected: profile, theme: settings.get('theme'),
-                label: PROFILE_CARDS.find(card => card.id === profile).name, effects };
-            const key = JSON.stringify([values, data.mode]);
+                label: cfg.profileLabel || PROFILE_CARDS.find(card => card.id === profile).name, studio: cfg.soundEngine === 'studio', effects };
+            const key = JSON.stringify([values, data.mode, data.rpm, data.speed, data.stage, data.gear, data.torque]);
             return paint('MAIN', key, cv => { sliders = drawHome(cv, data, values, actions); return cv; });
         });
         ctx.onTap((x, y) => {
@@ -362,7 +378,7 @@ mgu.run({
             const key = JSON.stringify([theme, showAcceleration,
                 data.rpm === null ? null : Math.round(data.rpm), data.speed === null ? null : Math.round(data.speed),
                 data.acceleration === null ? null : Math.round(data.acceleration * 10),
-                data.engine, data.stage, data.gear, data.mode, data.idle, output.state, output.channels,
+                data.engine, data.stage, data.gear, data.mode, data.torque, output.state, output.channels, output.detail,
                 cfg.profileLabel, cfg.speaker.label, cfg.enabled, cfg.level, cfg.limit,
                 needle === null ? null : Math.round(needle)
             ]);
@@ -374,6 +390,20 @@ mgu.run({
             return paint('PROFILES', [cfg.profileId, cfg.auto, theme, choice].join('/'), cv => {
                 drawProfiles(cv, cfg, actions, theme, PROFILE_CARDS[choice].id);
                 return cv;
+            });
+        });
+        loop('STUDIO', 6, () => {
+            const cfg=effective(vehicle.snapshot().mode), theme=settings.get('theme');
+            return paint('STUDIO',JSON.stringify([cfg.soundEngine,cfg.studioProfile,theme,studioPage]),cv=>{
+                drawStudio(cv,cfg,theme,studioPage,actions);return cv;
+            });
+        });
+        loop('SHOW', 4, () => {
+            const data=vehicle.snapshot(), theme=settings.get('theme');
+            if(!parked(data)) showStarted=null;
+            const elapsed=showStarted===null?null:Math.floor((clock()-showStarted)/250);
+            return paint('SHOW',JSON.stringify([parked(data),elapsed,theme]),cv=>{
+                drawShow(cv,data,theme,elapsed,actions);return cv;
             });
         });
         const infoTick = loop('INFO', 2, () =>
@@ -430,10 +460,17 @@ mgu.run({
         ctx.onLayout(() => {
             Object.keys(last).forEach(name => { last[name] = null; });
             if (!graphicsReady() && ui.isVisible('MAIN')) void openNative();
+            else if (!autoOpened && !nativeExplicit && graphicsReady() && ui.isVisible('NATIVE') && settings.get('autoGraphics') !== false) {
+                autoOpened = true; void home();
+            }
         });
         ui.onVisible((name, visible) => {
-            if (name === 'MAIN' && !visible) diagnostics.cancelTest();
+            if (name === 'MAIN' && !visible) { diagnostics.cancelTest(); showStarted=null; }
             if (name === 'NATIVE') {
+                if (!visible && !ui.isVisible('MAIN')) { autoOpened = false; nativeExplicit = false; }
+                if (visible && !autoOpened && !nativeExplicit && graphicsReady() && settings.get('autoGraphics') !== false) {
+                    autoOpened = true; return home();
+                }
                 const hardwareBack = visible && !nativeVisible && screen !== 'MAIN' && graphicsReady();
                 if (hardwareBack) { void back(); return; }
                 nativeVisible = visible;
@@ -446,6 +483,10 @@ mgu.run({
             if (physicalTick) physicalTick.kick();
             if (nativeVisible) nativeMenu.render().catch(error => ctx.log.warn('BMW-Menü: ' + error.message));
         });
-        return nativeMenu.render();
+        return nativeMenu.render().then(() => {
+            if (graphicsReady() && ui.isVisible('NATIVE') && settings.get('autoGraphics') !== false && !nativeExplicit) {
+                autoOpened = true; return home();
+            }
+        });
     }
 }).catch(error => mgu.log.error('LUXO-Start: ' + (error && error.stack || error)));

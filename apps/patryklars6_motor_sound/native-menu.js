@@ -120,7 +120,8 @@ class NativeMenu {
                 row('App-Pegel', s.display('level'), () => this.open({ kind: 'values', key: 'level' })),
                 row('Pegelgrenze', s.display('limit'), () => this.open({ kind: 'values', key: 'limit' })),
                 row('Audio erneut prüfen', 'Verbindung zum Audio-Dienst testen', () => out.retry()),
-                row('Parallele Musik', 'Benötigt einen separat bestätigten Mischpfad'),
+                row('Audio-Ausgabepfad', s.display('audioRoute'), () => this.open({ kind: 'values', key: 'audioRoute' })),
+                row('Parallele Musik', 'CarPlay Mix: Equalizer DSP 0.4.2 + laufende Musik'),
                 row('BMW-Lautstärke', 'Unabhängigkeit hängt vom RAM- und Verstärkerpfad ab')];
         }
         if (this.page.kind === 'diagnostics') return this.callbacks.diagnostics.rows();
@@ -143,12 +144,12 @@ class NativeMenu {
             row('Einstellungen', 'Jede Änderung wird automatisch in data/settings.json gespeichert.'),
             row('Kein Ton', out.detail || 'Audio-Diagnose öffnen und vorhandene Ausgänge prüfen.'),
             row('Fahrzeugdaten', 'Nur echte Daten. Optionaler kurzer Nachklang nach gemeldetem Motorstopp in P.'),
-            row('Aufnahmebasis', 'Unfertige Arbeitsbank; Klang vom Nutzer abgelehnt. Keine originalen M5-F90-/BMW-M-Aufnahmen.'),
+            row('Klangbank', '24 Studio-Syntheseprofile oder bisherige Aufnahmebank. Keine bestätigten BMW-Originalaufnahmen.'),
             row('Pop & Bangs', 'Pro Profil einschalten. Intensität, Lautstärke, Härte und Häufigkeit getrennt einstellen.'),
             row('Schalt-Effekte', 'Turbo/Knall brauchen gemeldete Gänge. Keine Gangschätzung aus Drehzahl oder Geschwindigkeit.'),
             row('Hintergrund', 'Sound läuft ohne geöffnetes Menü, solange MGU aktiv ist und frische Fahrzeugdaten vorliegen.'),
             row('Audiomodus', 'Audio-Diagnose: BMW-Medienquelle ist Stereo, ersetzt Musik und folgt BMW-Lautstärke.'),
-            row('MGU-Store-Update', '0.4.0 zum Fahrzeugtest: bestehende GitHub-Quelle und Entwicklungsbranch aktualisieren.')];
+            row('MGU-Store-Update', '0.5.0 zum Fahrzeugtest: bestehende GitHub-Quelle aktualisieren.')];
     }
 
     async render() {

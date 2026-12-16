@@ -31,6 +31,7 @@ function audioStatus(prefs, data, output) {
     if (data.engine === 'off' || data.rpm < 400) return 'Motor steht';
     if (!prefs.profileId) return 'Wartet auf Fahrmodus';
     if (!prefs.gain) return 'Stumm';
+    if (output.route === 'carplay') return output.detail || 'CarPlay Mix wartet';
     if (output.channels === 5) return 'PCM verbunden · 5 Kanäle';
     if (output.channels === 4) return 'PCM verbunden · 4 Kanäle';
     if (output.channels === 2) return 'PCM verbunden · Stereo';
@@ -119,12 +120,15 @@ function drawLive(cv, data, prefs, output, needle, actions, theme, showAccelerat
     const rowHeight = (rowSpace - 20) / 3;
     const width = (WIDTH - rightX - 36 - 12) / 2;
     revScale(cv, 36, top, rightX - 52, rowSpace, data.rpm, needle, C);
+    const ratio = Number.isFinite(data.rpm) && Number.isFinite(data.speed) && data.speed >= 5 && data.stage === 'D' && Number.isFinite(data.gear)
+        ? (data.rpm/data.speed).toFixed(1).replace('.',',') + ' U/min je km/h' : '–';
+    cv.text('Drehzahl / Tempo: ' + ratio, 400, footer - 21, 18, C.dim, { align: 'center' });
     const values = [
         ['Geschwindigkeit', data.speed === null ? null : Math.round(data.speed) + ' km/h'],
         ['Fahrmodus', mode],
         ['Motorstatus', ENGINE[data.engine] || null],
         ['Gang', gear],
-        ['Motorleerlauf', data.idle === null ? null : data.idle ? 'Ja' : 'Nein'],
+        ['Drehmoment', Number.isFinite(data.torque) ? Math.round(data.torque) + ' Nm' : null],
         ['Beschleunigung', acceleration]
     ];
     if (showAcceleration === false) values.pop();

@@ -1,10 +1,26 @@
 # BMW Motor Sound MGU App
 
+## LUXO Studio 0.5.0 – Fahrzeugtest
+
+**Aktuelles Update:** Im MGU Store die vorhandene Quelle aktualisieren, bisherigen Branch beibehalten, Version **0.5.0** auswählen und **Aktualisieren** drücken. [Installationsanleitung](docs/installation-mgu-store.md).
+
+- App-ID `patryklars6_motor_sound`, bestehende ID7-Quelle und alle bisherigen Einstellungen bleiben erhalten. Keine Deinstallation nötig.
+- Automatisches Öffnen der Grafik beim sichtbaren App-Start, wenn der vorhandene mgu-render/1-Touch-Renderer bereit ist; sonst weiterhin native BMW-Menüs.
+- Hauptmenü mit gemessener Drehzahl, Geschwindigkeit, Gang und Drehmoment. Unbekannte Werte bleiben leer. Drehzahl/Tempo ist keine mechanische Getriebeübersetzung.
+- **Studio entdecken** öffnet 24 Syntheseprofile (21 Active-Sound-Profile + 3 LUXO-Abstimmungen). Aufnahmebank bleibt Standard beim Update. Im Studio echte Motordrehzahl; EV-Profil verwendet gemessene Geschwindigkeit. Die Studio-Engine verwendet einen gemeinsamen Stereo-Mix und nicht die einzelnen Aufnahmebuchsen/Schalteffekte der bisherigen Engine. Keine behaupteten BMW-Originalaufnahmen.
+- Optionaler Ausgabepfad **CarPlay Mix** unter Motorsound / Lautstärke und Audio. Vorher über die Quelle [NamelsMissing/mgu-apps](https://github.com/NamelsMissing/mgu-apps) Equalizer und Equalizer DSP 0.4.2 installieren und in Equalizer CarPlay aktivieren. Mit anderer Active-Sound-App nicht gleichzeitig nutzen. CarPlay-Musik muss laufen; ohne Musik keine CarPlay-Ausgabe. Standardpfad bleibt unverändert. Kein Eingriff in Firmware, Sicherheitssteuergeräte oder Filterkonfiguration durch LUXO.
+- Lichtstudio ist ausschließlich eine langsame Display-Farbansicht, nur bei Motor aus, P und Stillstand; keine Außenbeleuchtung. Bei fehlenden Freigabedaten wird sie beendet.
+- Für die Studio-Klangbank wurden [Active Sound engines.js und synth.js](https://github.com/NamelsMissing/mgu-apps/tree/2ecb7b4bed461a87d342fc9d912978d091e6f7d0/apps/active_sound) unter GPL-3.0 integriert; Lizenz/Quellhinweise sind beigelegt. Aufnahme- und Kit-Lizenzen bleiben bestehen.
+- **Host-Tests: 84 JavaScript-Tests, 39 Python-Tests und 16 echte Store-/Deployer-Prüfungen bestanden.** [Prüfprotokoll](docs/validation/store-preflight-0.5.0.json). PC-Tests und Store-Preflight ersetzen keinen Hör-/Funktionstest auf der echten MGU. Erste Tests ausschließlich im Stand, geringe Lautstärke verwenden. Bei Problemen Sound ausschalten und Diagnosebericht exportieren.
+
+
+![LUXO Cockpit 0.5.0 – Software-Renderer ohne Fahrzeugverbindung](docs/screenshots/0.5.0/hauptmenue.png)
+
 ## Audio-Dateikorrektur 0.4.2
 
 Die mitgelieferten Aufnahmen liegen jetzt direkt im App-Code. Der Motorsound kann seine Audiodaten erzeugen, wenn der installierte App-Ordner keine einzelnen PCM-Dateien enthält. Der Paketbau prüft alle 16 Aufnahmen, die App prüft sie beim Laden erneut. Die Lautsprecherausgabe am BMW wurde noch nicht bestätigt.
 
-Im MGU Store die bereits verwendete GitHub-Quelle aktualisieren. Erst wenn **LUXO Motor Sound 0.4.2** angezeigt wird, **Aktualisieren** wählen. App-ID und Einstellungen bleiben erhalten. Ist der Audio-Dienst 0.4.1 bereits installiert, genügt das App-Update. [Installation und Fehlerbehebung](docs/installation-mgu-store.md)
+Historischer Stand 0.4.2: Diese Korrektur ist in 0.5.0 enthalten. Im MGU Store das aktuelle 0.5.0-Update verwenden. App-ID und Einstellungen bleiben erhalten. Ist der Audio-Dienst 0.4.1 bereits installiert, genügt das App-Update. [Installation und Fehlerbehebung](docs/installation-mgu-store.md)
 
 Wenn du ein zusätzliches Aufnahme-Paket ausgewählt hast und es fehlt, wähle **Einstellungen → Motorsound → Aufnahme-Paket → Mitgeliefert**. Der Diagnosebericht nennt bei einem fehlenden oder unlesbaren Zusatzpaket den betroffenen Pfad.
 
@@ -72,12 +88,12 @@ Voraussetzung ist der Community-Store [robertnisipeanu/mgu-store](https://github
 
 1. Im BMW den **MGU Store** öffnen und die vorhandene Quelle `patryklars6/BMW-Motor-Sound-MGU-App` aktualisieren. Falls die Quelle noch fehlt: **Einstellungen → Quelle hinzufügen / Settings → Add source**, Repository-Namen eintragen.
 2. Den bereits für diese Installation gewählten Branch beibehalten, damit der Store das Paket der vorhandenen Quelle zuordnet.
-3. Bei **LUXO Motor Sound** die angebotene Version **0.4.2** prüfen und **Aktualisieren** wählen. Nur bei bisher fehlgeschlagener Erstinstallation **Installieren** wählen. Eine Deinstallation ist nicht vorgesehen.
+3. Bei **LUXO Motor Sound** die angebotene Version **0.5.0** prüfen und **Aktualisieren** wählen. Nur bei bisher fehlgeschlagener Erstinstallation **Installieren** wählen. Eine Deinstallation ist nicht vorgesehen.
 4. Der echte Store plant `mgu-python >= 1.0.2`, danach **`luxo-motor-audio >= 0.4.1`**, danach die vorhandene App. Bereits ausreichend neue Komponenten werden übersprungen. Das Audio-Paket enthält **zwei getrennte socket-aktivierte Dienste**: PCM-Ausgabe und Diagnose/USB-Export. Beide werden über das Tool-Manifest eingerichtet; keine manuelle Dienstinstallation ist vorgesehen. Die Python-Laufzeit muss bereits vorhanden oder aus einer Store-Quelle verfügbar sein, sonst verweigert der Store den Plan. Falls ausstehende Dienste gemeldet werden, den Store-Hinweis zum nächsten regulären Head-Unit-Start beachten. Keine erzwungenen Neustarts während der Fahrt.
-5. Die App öffnen. Sie startet im **nativen BMW-Menü**. Unter **Audio-Diagnose** Dienstversion, Erreichbarkeit, Socket und Fehler prüfen. Die Diagnose läuft auch nach dem App-Start automatisch.
-6. Bei verfügbarem kompatiblem `mgu-render/1` mit Touch-Routing **LUXO-Oberfläche** öffnen. Jede grafische Unterseite besitzt **Zurück**, **Hauptmenü** und **BMW-Menü**. Bei Renderer-Ausfall steht das native Menü als Rückfallebene bereit.
+5. Die App öffnen. Sie öffnet bei kompatiblem Renderer im Vordergrund automatisch das Cockpit, andernfalls das **native BMW-Menü**. Unter **Audio-Diagnose** Dienstversion, Erreichbarkeit, Socket und Fehler prüfen. Die Diagnose läuft auch nach dem App-Start automatisch.
+6. Bei verfügbarem kompatiblem `mgu-render/1` mit Touch-Routing öffnet sich die **LUXO-Oberfläche** automatisch; sie ist auch im BMW-Menü auswählbar. Jede grafische Unterseite besitzt **Zurück**, **Hauptmenü** und **BMW-Menü**. Bei Renderer-Ausfall steht das native Menü als Rückfallebene bereit.
 
-Die bisherigen Einstellungen bleiben in `data/settings.json` der App. Das Update liefert keine Ersatzdatei aus. Die App-ID und alle bisherigen Einstellungsdefinitionen bleiben erhalten; 49 ergänzende Einstellungen (48 Profilregler/Schalter und eine Aufnahme-Paketwahl) kommen ergänzend hinzu. Automatisierte Persistenztests bestehen; der vollständige Store-Updatevorgang auf deiner Head Unit steht noch aus.
+Die bisherigen Einstellungen bleiben in `data/settings.json` der App. Das Update liefert keine Ersatzdatei aus. Die App-ID und alle bisherigen Einstellungsdefinitionen bleiben erhalten; Die früheren zusätzlichen Profilregler und die Aufnahme-Paketwahl bleiben bestehen; Studio und der optionale CarPlay-Pfad ergänzen sie. Automatisierte Persistenztests bestehen; der vollständige Store-Updatevorgang auf deiner Head Unit steht noch aus.
 
 **Installation ausschließlich über diese GitHub-Quelle im MGU Store.** Keine ZIP-, USB- oder manuelle Dienstinstallation.
 

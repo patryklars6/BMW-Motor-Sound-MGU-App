@@ -7,7 +7,7 @@ const { themeFor } = require('./themes');
 const NAV = [
     ['home', 'Hauptmenü'], ['profiles', 'Soundprofile'], ['individual', 'Individual'],
     ['modes', 'Fahrmodus'], ['speakers', 'Lautsprecher'], ['design', 'Design'], ['settings', 'Einstellungen'],
-    ['live', 'Live-Daten'], ['audio', 'Audio-Diagnose'], ['info', 'Info'], ['native', 'BMW-Menü']
+    ['live', 'Live-Daten'], ['show', 'Lichtstudio'], ['audio', 'Audio-Diagnose'], ['info', 'Info'], ['native', 'BMW-Menü']
 ];
 const ROWS = [
     ['turbo', 'Turbosound'], ['exhaust', 'Auspuffklang'], ['bang', 'Pop & Bangs']
@@ -75,8 +75,8 @@ function paintTop(cv, height, active, nav, accent) {
     if (accent.secondary) cv.line(1015, 57, 1190, 57, 2, accent.secondary);
     icon(cv, 'home', 32, 14, accent.text);
     cv.line(82, 8, 82, 48, 1, accent.line);
-    cv.text('BMW Motor Sound', 103, 39, 38, accent.text, { font: 'bold' });
-    cv.text('MGU App', 488, 39, 38, accent.accent, { font: 'bold' });
+    cv.text('LUXO', 103, 39, 38, accent.accent, { font: 'bold' });
+    cv.text('Motor Sound', 250, 39, 31, accent.text, { font: 'bold' });
 
     const left = 15, top = 74, w = 277, part = (height - top - 19) / NAV.length;
     card(cv, left, top, w, part * NAV.length, accent.panel, accent.line);
@@ -94,32 +94,35 @@ function paintTop(cv, height, active, nav, accent) {
     interactive(cv, 15, 5, 60, 45, () => nav('home'), 'home-button');
 }
 
-function heroWave(cv, x, y, w, h, accent) {
-    for (let wave = 0; wave < 4; wave++) {
-        const points = [];
-        for (let at = 0; at <= 60; at++) {
-            const t = at / 60;
-            const envelope = h * t * (0.4 + 0.22 * Math.sin(t * 11));
-            points.push([x + w * t, y + 11 - 24 * t + envelope * Math.sin(t * 27 + wave * 0.55)]);
-        }
-        cv.polyline(points, wave === 0 ? 2 : 1, wave === 0 ? accent.wave : accent.waveSoft);
-    }
-}
-
-function hero(cv, x, y, w, h, values, toggle, accent) {
+function hero(cv, x, y, w, h, values, data, toggle, accent) {
     card(cv, x, y, w, h, accent.hero, accent.line);
-    heroWave(cv, x + w - 420, y + h / 2 + 10, 399, Math.min(42, h / 2 - 4), accent);
-    const px = x + 75, py = y + h / 2;
-    const powerColor = values.enabled ? accent.accent : accent.subdued;
-    cv.arc(px, py, 38, 42, 0, 360, values.enabled ? accent.ring : '#30292c');
-    cv.arc(px, py, 34, 37, 0, 360, powerColor);
-    cv.arc(px, py + 2, 15, 19, -49, 229, powerColor, { round: true });
-    cv.line(px, py - 17, px, py - 1, 4, powerColor);
-    cv.text('Motor Sound', x + 142, py - 3, 35, accent.text, { font: 'bold' });
-    cv.text(values.enabled ? 'Eingeschaltet' : 'Ausgeschaltet', x + 142, py + 29, 28, powerColor, { font: 'bold' });
-    cv.line(x + 481, y + 15, x + 481, y + h - 15, 1, accent.line);
-    cv.text(values.status, x + 511, py + 6, 24, accent.dim);
-    interactive(cv, x + 23, y + 5, 427, h - 10, toggle, 'sound-power');
+    const px=x+47, py=y+h/2;
+    const c=values.enabled?accent.accent:accent.subdued;
+    cv.arc(px,py,27,30,0,360,accent.ring);
+    cv.arc(px,py+2,12,15,-49,229,c,{round:true});
+    cv.line(px,py-15,px,py-1,3,c);
+    cv.text(values.enabled?'SOUND AN':'SOUND AUS',x+92,y+31,24,c,{font:'bold'});
+    cv.text(values.status.length>29?values.status.slice(0,27)+'…':values.status,x+92,y+57,17,accent.dim);
+    cv.text(values.studio?'Studio-Synthese':'Aufnahmebank',x+92,y+81,18,accent.text);
+    interactive(cv,x+9,y+6,310,h-12,toggle,'sound-power');
+    const dataTiles=[
+      ['U/MIN',Number.isFinite(data.rpm)?Math.round(data.rpm):'–'],
+      ['KM/H',Number.isFinite(data.speed)?Math.round(data.speed):'–'],
+      ['GANG',Number.isFinite(data.gear)?[data.stage,data.gear].filter(Boolean).join(' '):(data.stage||'–')],
+      ['NM',Number.isFinite(data.torque)?Math.round(data.torque):'–']
+    ];
+    const step=(w-333)/4;
+    dataTiles.forEach(([label,value],i)=>{
+      const tx=x+329+i*step;
+      cv.line(tx,y+15,tx,y+h-15,1,accent.line);
+      cv.text(label,tx+17,y+27,17,accent.dim,{font:'bold'});
+      cv.text(String(value),tx+17,y+66,38,accent.text,{font:'num'});
+      if(i===0&&Number.isFinite(data.rpm)) {
+        const width=step-32;
+        cv.roundRect(tx+17,y+h-12,width,3,1,accent.track);
+        cv.roundRect(tx+17,y+h-12,Math.max(1,width*Math.min(1,data.rpm/6000)),3,1,accent.accent);
+      }
+    });
 }
 
 function toneRow(cv, x, y, w, h, label, name, setting, actions, accent) {
@@ -153,9 +156,10 @@ function drawHome(cv, data, values, actions) {
     const x = 315, w = WIDTH - x - 20;
     const extra = height - HEIGHT;
     const heroHeight = 99 + 0.12 * extra;
-    hero(cv, x, 74, w, heroHeight, values, actions.power, accent);
+    hero(cv, x, 74, w, heroHeight, values, data, actions.power, accent);
     const profileY = 74 + heroHeight + 12;
     cv.text('Soundprofile', x + 6, profileY + 23, 27, accent.text, { font: 'bold' });
+    pill(cv,x+w-260,profileY-3,260,32,values.studio?'Studio · 24 Klänge':'Studio entdecken',values.studio,actions.studio,'studio-library',accent);
     const cw = (w - (PROFILE_CARDS.length - 1) * 10) / PROFILE_CARDS.length;
     PROFILE_CARDS.forEach((profile, i) => pill(cv, x + i * (cw + 10), profileY + 33, cw, 43 + 0.03 * extra,
         profile.name, profile.id === values.selected, () => actions.select(profile.id), 'home-' + profile.id, accent));
@@ -191,14 +195,14 @@ function drawInfo(cv, nav, version, accentName) {
     paintTop(cv, height, 'info', nav, accent);
     const x = 315, y = 75, w = WIDTH - x - 20;
     card(cv, x, y, w, height - y - 18, accent.panel, accent.line);
-    cv.text('BMW Motor Sound', x + 33, y + 64, 39, accent.text, { font: 'bold' });
+    cv.text('LUXO Motor Sound', x + 33, y + 64, 39, accent.text, { font: 'bold' });
     cv.text('iDrive 7  ·  Version ' + version, x + 35, y + 107, 25, accent.dim);
     const help = [
-        ['1. Klangprofil wählen', 'Im Hauptmenü oder unter Soundprofile auswählen. Änderungen werden gespeichert.'],
+        ['1. Klangprofil wählen', 'Unter Studio: 24 Syntheseprofile. Aufnahmebank bleibt verfügbar.'],
         ['2. Pop & Bangs und Turbo', 'Im Profil einschalten; Lautstärke, Härte, Häufigkeit und Schalt-Effekte anpassen.'],
         ['3. Zurück und Hauptmenü', 'Jede Grafikseite hat beide Tasten. BMW-Menü öffnet die native Bedienung.'],
         ['4. Hintergrund und Nachklang', 'Läuft bei aktiver MGU weiter. Motor-Aus-Nachklang nur bei gemeldetem Stillstand und P.'],
-        ['5. Wenn der Ton fehlt', 'Audio-Diagnose: Audiomodus einrichten. Medienquelle ersetzt Musik, bleibt fahrzeugabhängig.'],
+        ['5. Wenn der Ton fehlt', 'Audio-Diagnose prüfen. CarPlay Mix benötigt Equalizer DSP 0.4.2 und laufende Musik.'],
         ['6. Diagnosebericht', 'Lokal speichern; separater Diagnosezugang ermöglicht USB-Export auch bei PCM-Ausfall.']
     ];
     help.forEach(([title, description], i) => {

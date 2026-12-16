@@ -131,6 +131,9 @@ def stage_app(work, app_id, app_dir):
 
     package = work / "dist" / app_id / "source"
     bundle_recordings(package / "javascript", target / "audio")
+    for notice in ("ACTIVE-SOUND-GPL-3.0.txt", "ACTIVE-SOUND-NOTICES.txt"):
+        if (target / notice).exists():
+            shutil.copy2(target / notice, package / "javascript" / notice)
     shutil.rmtree(package / "node_modules")
     metadata_path = package / "package.json"
     metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
