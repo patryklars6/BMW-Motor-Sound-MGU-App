@@ -83,4 +83,30 @@ def patch_runtime(runtime):
         "if (!SPEC.config || !SPEC.config.nativeSettings) await step('settings screen', wireSettings(ctx), 3000);")
     # The old kit reset the theme as a migration unrelated to this app.
     source = replace_once(source, "if (th && this.values._themeV !== 2) {", "if (false && th && this.values._themeV !== 2) {")
+    # Resolve the tile directly to the custom graphics when the renderer is
+    # already available; otherwise enter the native menu and allow late promotion.
+    source = replace_once(source,
+        "const mainName = (SPEC.screens && SPEC.screens[0] && SPEC.screens[0].name) || 'MAIN';",
+        """const mainName = (SPEC.screens && SPEC.screens[0] && SPEC.screens[0].name) || 'MAIN';
+    const entryScreen = () => {
+        if (SPEC.config && SPEC.config.nativeSettings && SPEC.screens.some(s => s.name === 'NATIVE')) {
+            return settings.get('autoGraphics') !== false && display.ownable() && !display.blocked
+                ? mainName : 'NATIVE';
+        }
+        return mainName;
+    };""")
+    source = replace_once(source,
+        "const mainState = ui.comp(mainName);",
+        "const initialName = entryScreen(); const mainState = ui.comp(initialName);")
+    source = replace_once(source, "mapped[uuid] = true; log.info('mapped entry ' + uuid + ' -> ' + mainName);",
+        "mapped[uuid] = initialName; log.info('mapped entry ' + uuid + ' -> ' + initialName);")
+    source = replace_once(source,
+        "const map = mapped[uuid] ? Promise.resolve() : ui.rhmi.mapEntryState(uuid, mainState).then(() => { mapped[uuid] = true; });",
+        """const name = entryScreen(), state = ui.comp(name);
+        if (ctx.onLUXOEntry) ctx.onLUXOEntry(name);
+        const map = mapped[uuid] === name ? Promise.resolve() : ui.rhmi.mapEntryState(uuid, state).then(() => { mapped[uuid] = name; });""")
+    source = replace_once(source,
+        "(mainState && mainState.updateResources ? mainState.updateResources().catch(() => {}) : null)",
+        "(name !== 'MAIN' && state && state.updateResources ? state.updateResources().catch(() => {}) : null)")
+    source = replace_once(source, "ui._setVisible(mainName, true)", "ui._setVisible(name, true)")
     file.write_text(source, encoding="utf-8")

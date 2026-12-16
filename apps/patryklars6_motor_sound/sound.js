@@ -50,6 +50,9 @@ const ROUTES = [
     { id: 'bang', balance: 0, fader: 0.9, center: 0 }
 ];
 
+const ZONE_PRESETS = {
+    natural: [1,1,.15], front: [1,.35,.10], rear: [.40,1,.05], touring: [.90,1,.10]
+};
 const LEVEL_KEYS = new Set(['engine', 'turbo', 'exhaust', 'bass', 'lift']);
 
 function profileSetting(profile, key) {
@@ -113,11 +116,13 @@ function resolveSettings(get, mode) {
     }) : SPEAKERS[speakerId];
     const balance = position(value('balance'), percent(get('balance'), 0, -1));
     const fader = speaker.rear ? position(value('fader'), percent(get('fader'), 0, -1)) : -1;
+    const presetZones = ZONE_PRESETS[get('speakerPreset')];
+    const zones = presetZones || [percent(get('frontGain'),1),percent(get('rearGain'),1),percent(get('centerGain'),1)];
     const routes = ROUTES.map(route => ({
         balance: panOffset(position(value(route.id + 'Pan'), route.balance), balance),
         fader: speaker.rear ? panOffset(position(value(route.id + 'Fader'), route.fader), fader) : -1,
         center: route.id === 'engine' ? percent(value('engineCenter'), route.center) : 0,
-        trim: percent(value(route.id + 'RouteGain'), 1)
+        trim: percent(value(route.id + 'RouteGain'), 1), zones
     }));
     if (get('soundEngine')==='studio' && select(get('studioProfile'),profileId).kind==='recording') {
         voice.engine=percent(get('realV8_engine'),.75);voice.engineGain=get('realV8_engineOn')===false?0:1;
@@ -134,7 +139,7 @@ function resolveSettings(get, mode) {
         studioProfile: get('studioProfile') || 'auto', torqueMax: Number(get('torqueMax')) > 0 ? Number(get('torqueMax')) : 820,
         audioRoute: get('audioRoute') === 'carplay' ? 'carplay' : 'standard',
         audioPack: get('audioPack') === 'installed' ? 'installed' : 'builtin', profileId, profileLabel: get('soundEngine') === 'studio' && profileId ? select(get('studioProfile'),profileId).name : individual ? 'Individual' : profileId ? preset.label : null,
-        speaker, voice, routes, level, limit, ceiling, mixPriority,
+        speaker, voice, routes, zones, level, limit, ceiling, mixPriority,
         gain: ceiling * speaker.trim * (drive ? drive.level : 1) * mixFactor,
         enabled: get('enabled') === true
     };
@@ -155,7 +160,7 @@ function channelMatrix(routes, channels) {
         const spread = Math.sqrt(1 - center * center);
         const gains = [front * left * spread, front * right * spread, rear * left, rear * right];
         if (channels === 5) gains.push(center);
-        return gains.map(gain => gain < 1e-8 ? 0 : gain * route.trim);
+        return gains.map((gain,i) => gain < 1e-8 ? 0 : gain * route.trim * (route.zones || [1,1,1])[i<2?0:i<4?1:2]);
     });
 }
 

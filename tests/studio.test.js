@@ -103,3 +103,20 @@ test('Real V8 preserves existing profile controls and has independently stored E
  assert.ok(s.render(data,cfg('real_v8_novitec',{realV8_engineOn:false,realV8_exhaustOn:false}),2).every(v=>v===0));
  const old=cfg('v8_cross',{v8_engine:10,realV8_engine:80});assert.equal(old.voice.engine,.1);
 });
+
+test('Speaker zone presets and independent trims change real five-channel PCM, but never claim stereo rear/center routing',()=>{
+  const data={rpm:1900,engine:'running',speed:55,stage:'D',gear:4,torque:480};
+  function peaks(c,n){const synth=new Synth();let pcm;for(let i=0;i<20;i++)pcm=synth.render(data,c,n);return Array.from({length:n},(_,ch)=>{let peak=0;for(let k=ch*2;k<pcm.length;k+=n*2)peak=Math.max(peak,Math.abs(pcm.readInt16LE(k)));return peak;});}
+  for(const profile of ['real_v8_novitec','v8_cross']){
+    const full=cfg(profile,{speakerPreset:'individual',frontGain:100,rearGain:100,centerGain:100});
+    const rearOnly=cfg(profile,{speakerPreset:'individual',frontGain:0,rearGain:100,centerGain:0});
+    const p=peaks(full,5),r=peaks(rearOnly,5);
+    assert.ok(p[0]>0&&p[2]>0&&p[4]>0);
+    assert.deepEqual([r[0],r[1],r[4]],[0,0,0]);assert.ok(r[2]>0&&r[3]>0);
+    assert.deepEqual(peaks(full,2),peaks(rearOnly,2));
+    const touring=peaks(cfg(profile,{speakerPreset:'touring'}),5);
+    assert.ok(touring[4]<p[4]*.2);
+  }
+  const recorded=cfg('real_v8_novitec',{soundEngine:'recorded',speakerPreset:'individual',frontGain:0,rearGain:100,centerGain:0});
+  const p=peaks(recorded,5);assert.deepEqual([p[0],p[1],p[4]],[0,0,0]);assert.ok(p[2]>0);
+});

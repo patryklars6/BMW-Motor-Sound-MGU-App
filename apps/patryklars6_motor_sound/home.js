@@ -62,7 +62,7 @@ function card(cv, x, y, w, h, color, edge) {
 
 function pill(cv, x, y, w, h, text, selected, action, key, accent) {
     card(cv, x, y, w, h, selected ? accent.fill : accent.panel, selected ? accent.accent : accent.line);
-    cv.text(text, x + w / 2, y + h / 2 + 8, 22, selected ? accent.light : accent.text,
+    cv.text(text, x + w / 2, y + h / 2 + 9, 26, selected ? accent.light : accent.text,
         { align: 'center', font: 'bold' });
     if (action) interactive(cv, x, y, w, h, action, key);
 }
@@ -88,7 +88,7 @@ function paintTop(cv, height, active, nav, accent) {
             cv.roundRect(left, y + 3, 4, part - 6, 2, accent.accent);
         } else if (index > 0) cv.line(left + 12, y, left + w - 12, y, 1, accent.line);
         icon(cv, key, left + 19, y + part / 2 - 12, selected ? accent.light : accent.dim);
-        cv.text(label, left + 62, y + part / 2 + 9, 25, accent.text, { font: selected ? 'bold' : 'label' });
+        cv.text(label, left + 62, y + part / 2 + 10, 29, accent.text, { font: selected ? 'bold' : 'label' });
         interactive(cv, left, y, w, part, () => nav(key), 'nav-' + key);
     });
     interactive(cv, 15, 5, 60, 45, () => nav('home'), 'home-button');
@@ -101,9 +101,9 @@ function hero(cv, x, y, w, h, values, data, toggle, accent) {
     cv.arc(px,py,27,30,0,360,accent.ring);
     cv.arc(px,py+2,12,15,-49,229,c,{round:true});
     cv.line(px,py-15,px,py-1,3,c);
-    cv.text(values.enabled?'SOUND AN':'SOUND AUS',x+92,y+31,24,c,{font:'bold'});
-    cv.text(values.status.length>29?values.status.slice(0,27)+'…':values.status,x+92,y+57,17,accent.dim);
-    cv.text(values.real?'Real V8 Aufnahme':values.studio?'Studio-Synthese':'Aufnahmebank',x+92,y+81,18,accent.text);
+    cv.text(values.enabled?'SOUND AN':'SOUND AUS',x+92,y+32,29,c,{font:'bold'});
+    cv.text(values.status.length>29?values.status.slice(0,27)+'…':values.status,x+92,y+59,22,accent.dim);
+    cv.text(values.real?'Real V8 Aufnahme':values.studio?'Studio-Synthese':'Aufnahmebank',x+92,y+83,23,accent.text);
     interactive(cv,x+9,y+6,310,h-12,toggle,'sound-power');
     const dataTiles=[
       ['U/MIN',Number.isFinite(data.rpm)?Math.round(data.rpm):'–'],
@@ -115,7 +115,7 @@ function hero(cv, x, y, w, h, values, data, toggle, accent) {
     dataTiles.forEach(([label,value],i)=>{
       const tx=x+329+i*step;
       cv.line(tx,y+15,tx,y+h-15,1,accent.line);
-      cv.text(label,tx+17,y+27,17,accent.dim,{font:'bold'});
+      cv.text(label,tx+17,y+28,23,accent.dim,{font:'bold'});
       cv.text(String(value),tx+17,y+66,38,accent.text,{font:'num'});
       if(i===0&&Number.isFinite(data.rpm)) {
         const width=step-32;
@@ -132,14 +132,14 @@ function toneRow(cv, x, y, w, h, label, name, setting, actions, accent) {
     const py = y + h / 2;
     const thumb = start + (stop - start) * setting.level / 100;
     cv.line(x + 12, y + h, x + w - 12, y + h, 1, accent.line);
-    cv.text(label, x + 30, py + 8, 24, accent.text);
-    cv.text('−', start - 27, py + 8, 24, accent.dim, { align: 'center' });
+    cv.text(label, x + 30, py + 9, 28, accent.text);
+    cv.text('−', start - 27, py + 9, 28, accent.dim, { align: 'center' });
     cv.roundRect(start, py - 3, stop - start, 6, 3, accent.track);
     if (thumb > start) cv.roundRect(start, py - 3, thumb - start, 6, 3, fill);
     cv.circle(thumb, py, 9, accent.text);
     cv.circle(thumb, py, 6, fill);
-    cv.text('+', stop + 27, py + 8, 24, accent.dim, { align: 'center' });
-    cv.text(setting.level + ' %', x + w - 122, py + 8, 24, accent.text, { align: 'right' });
+    cv.text('+', stop + 27, py + 9, 28, accent.dim, { align: 'center' });
+    cv.text(setting.level + ' %', x + w - 122, py + 9, 28, accent.text, { align: 'right' });
     const switchX = x + w - 77;
     cv.roundRect(switchX, py - 13, 55, 26, 13, setting.on ? accent.accent : accent.track);
     cv.circle(switchX + (setting.on ? 41 : 14), py, 9, accent.text);
@@ -158,16 +158,19 @@ function drawHome(cv, data, values, actions) {
     const heroHeight = 99 + 0.12 * extra;
     hero(cv, x, 74, w, heroHeight, values, data, actions.power, accent);
     const profileY = 74 + heroHeight + 12;
-    cv.text('Soundprofile', x + 6, profileY + 23, 27, accent.text, { font: 'bold' });
+    if(!values.setupNeeded) cv.text('Soundprofile', x + 6, profileY + 23, 27, accent.text, { font: 'bold' });
     if(actions.mix) pill(cv,x+w-520,profileY-3,250,32,({background:'Mix: Leise',balanced:'Mix: Mittel',direct:'Mix: Kräftig'})[values.mixPriority]||'Mix: Leise',false,actions.mix,'mix-priority',accent);
     pill(cv,x+w-260,profileY-3,260,32,values.studio?'Studio · 25 Klänge':'Studio entdecken',values.studio,actions.studio,'studio-library',accent);
+    if(values.setupNeeded && actions.audioSetup) {
+        pill(cv,x+6,profileY-3,350,34,'Audio einrichten',true,actions.audioSetup,'audio-setup',accent);
+    }
     const cw = (w - (PROFILE_CARDS.length - 1) * 10) / PROFILE_CARDS.length;
     PROFILE_CARDS.forEach((profile, i) => pill(cv, x + i * (cw + 10), profileY + 33, cw, 43 + 0.03 * extra,
         profile.name, profile.id === values.selected, () => actions.select(profile.id), 'home-' + profile.id, accent));
 
     const toneY = profileY + 87 + 0.03 * extra;
-    cv.text('Klang-Einstellungen', x + 6, toneY + 25, 27, accent.text, { font: 'bold' });
-    cv.text(values.label, x + w - 5, toneY + 24, 21, accent.subdued, { align: 'right' });
+    cv.text('Klang-Einstellungen', x + 6, toneY + 25, 30, accent.text, { font: 'bold' });
+    cv.text(values.label, x + w - 5, toneY + 24, 26, accent.subdued, { align: 'right' });
     const rowsY = toneY + 35;
     const rowHeight = 36 + 0.12 * extra;
     card(cv, x, rowsY, w, 3 * rowHeight, accent.panel, accent.line);
@@ -178,8 +181,8 @@ function drawHome(cv, data, values, actions) {
     const footerY = rowsY + 3 * rowHeight + 13;
     const footerHeight = height - footerY - 14;
     card(cv, x, footerY, w - 148, footerHeight, accent.panel, accent.line);
-    cv.text('Fahrmodus-Anpassung', x + 19, footerY + 22, 22, accent.text, { font: 'bold' });
-    cv.text(values.auto ? 'Automatisch' : 'Manuelles Klangprofil', x + 20, footerY + 47, 19, accent.dim);
+    cv.text('Fahrmodus-Anpassung', x + 19, footerY + 24, 26, accent.text, { font: 'bold' });
+    cv.text(values.auto ? 'Automatisch' : 'Manuelles Klangprofil', x + 20, footerY + 49, 23, accent.dim);
     interactive(cv, x, footerY, 285, footerHeight, actions.auto, 'auto-mode');
     const modeKeys = ['sport', 'comfort', 'eco', 'sportPlus', 'individualMode'];
     modeKeys.forEach((mode, i) => {

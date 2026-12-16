@@ -132,6 +132,12 @@ mgu.run({
         let nativeExplicit = false;
         let opening = null;
         const history = [];
+        // Called by the pinned runtime on every real tile execution.
+        ctx.onLUXOEntry = name => {
+            history.length = 0; screen = 'MAIN'; nativeExplicit = false; autoOpened = false;
+            nativeVisible = name === 'NATIVE'; showStarted = null;
+            Object.keys(last).forEach(key => { last[key] = null; });
+        };
         const capture = () => ({ screen, group, row, choice, tuneProfile, tuneEffect, effectSettings });
         function back() {
             if (screen === 'DIAG' && diagnostics.backSub()) return;
@@ -156,8 +162,9 @@ mgu.run({
             return 'BMW-Menü aktiv · mgu-render/1 mit Touch erforderlich';
         }
 
-        function openNative() {
-            nativeExplicit = true;
+        function openNative(explicit) {
+            if (explicit !== false) nativeExplicit = true;
+            else autoOpened = false;
             if (opening) return opening;
             diagnostics.cancelTest();
             nativeVisible = true;
@@ -173,7 +180,7 @@ mgu.run({
             if (to !== 'SHOW') showStarted = null;
             screen = to;
             Object.keys(last).forEach(key => { last[key] = null; });
-            if (!graphicsReady()) return openNative();
+            if (!graphicsReady()) return openNative(false);
             nativeVisible = false;
             if (physicalTick) physicalTick.kick();
             return ui.isVisible('MAIN') ? Promise.resolve() : ui.open('MAIN');
@@ -227,6 +234,9 @@ mgu.run({
             settings.set(item.key, list[next]);
         }
 
+        function openAudioSetup() {
+            return go('DIAG').then(() => { diagnostics.page = 'modes'; diagnostics.offset = 0; diagnostics.version++; });
+        }
         function goSettings(value) {
             return go('CONFIG', () => chooseGroup(value || 'Motorsound'));
         }
@@ -301,6 +311,7 @@ mgu.run({
             showStart() { if (parked(vehicle.snapshot())) showStarted=clock(); physicalTick.kick(); },
             showStop() { showStarted=null; physicalTick.kick(); },
             power: () => actions.toggle(),
+            audioSetup: openAudioSetup,
             nav(key) {
                 if (key === 'native') return openNative();
                 if (key === 'home') return home();
@@ -368,7 +379,7 @@ mgu.run({
             }
             const status = cfg.enabled ? audioStatus(cfg, data, output)
                 : 'Pegel ' + Math.round(cfg.level * 100) + ' %  ·  Grenze ' + Math.round(cfg.limit * 100) + ' %';
-            const values = { enabled: cfg.enabled, status, auto: cfg.auto, selected: profile, theme: settings.get('theme'),
+            const values = { enabled: cfg.enabled, status, setupNeeded: !!(cfg.audioRoute === 'standard' && (!diagnostics.service || diagnostics.service.routeError)), auto: cfg.auto, selected: profile, theme: settings.get('theme'),
                 label: cfg.profileLabel || PROFILE_CARDS.find(card => card.id === profile).name, studio: cfg.soundEngine === 'studio', real, mixPriority:cfg.mixPriority, effects };
             const key = JSON.stringify([values, data.mode, data.rpm, data.speed, data.stage, data.gear, data.torque]);
             return paint('MAIN', key, cv => { sliders = drawHome(cv, data, values, actions); return cv; });
@@ -463,7 +474,7 @@ mgu.run({
         refreshSettings = () => configTick.kick();
         refreshProfiles = () => profileTick.kick();
         physicalTick = ctx.loop('MAIN', 60, () => {
-            if (!graphicsReady()) return openNative();
+            if (!graphicsReady()) return openNative(false);
             const tick = viewTicks[screen] || viewTicks.MAIN;
             return tick();
         });
@@ -473,7 +484,7 @@ mgu.run({
         ctx.app.once('shutdown', () => clearInterval(nativeTimer));
         ctx.onLayout(() => {
             Object.keys(last).forEach(name => { last[name] = null; });
-            if (!graphicsReady() && ui.isVisible('MAIN')) void openNative();
+            if (!graphicsReady() && ui.isVisible('MAIN')) void openNative(false);
             else if (!autoOpened && !nativeExplicit && graphicsReady() && ui.isVisible('NATIVE') && settings.get('autoGraphics') !== false) {
                 autoOpened = true; void home();
             }

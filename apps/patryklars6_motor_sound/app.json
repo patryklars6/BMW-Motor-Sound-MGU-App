@@ -1,8 +1,8 @@
 {
   "id": "patryklars6_motor_sound",
   "title": "LUXO Motor Sound",
-  "description": "LUXO Studio: Live-Fahrzeugdaten, Real V8 Aufnahmen und 24 synthetische Klangprofile für iDrive 7. Optionale CarPlay-Mischung.",
-  "version": "0.5.1",
+  "description": "LUXO Studio: Live-Motorsound, Real V8, direkte Oberfläche und Audio-Einrichtung für iDrive 7.",
+  "version": "0.5.2",
   "vendor": "patryklars6",
   "loggingId": "LUXO",
   "iconGlyph": "gauge",
@@ -43,6 +43,35 @@
     }
   },
   "screens": [
+    {
+      "name": "MAIN",
+      "kind": "canvas",
+      "chrome": false,
+      "settings": true,
+      "title": "LUXO Motor Sound",
+      "buttons": [
+        [
+          "BTN_BACK",
+          "Zurück"
+        ],
+        [
+          "BTN_HOME",
+          "Hauptmenü"
+        ],
+        [
+          "BTN_AUDIO",
+          "Audio-Diagnose"
+        ],
+        [
+          "BTN_BMW_MENU",
+          "BMW-Menü"
+        ],
+        [
+          "BTN_MUTE",
+          "Stumm"
+        ]
+      ]
+    },
     {
       "name": "NATIVE",
       "kind": "menu",
@@ -103,26 +132,6 @@
           "tworow",
           "NATIVE_NEXT",
           "Weitere Einträge"
-        ]
-      ]
-    },
-    {
-      "name": "MAIN",
-      "kind": "canvas",
-      "chrome": false,
-      "settings": true,
-      "title": "LUXO Motor Sound",
-      "buttons": [
-        ["BTN_BACK", "Zurück"],
-        ["BTN_HOME", "Hauptmenü"],
-        ["BTN_AUDIO", "Audio-Diagnose"],
-        [
-          "BTN_BMW_MENU",
-          "BMW-Menü"
-        ],
-        [
-          "BTN_MUTE",
-          "Stumm"
         ]
       ]
     }
@@ -2998,6 +3007,10 @@
       ],
       "group": "Lautsprecher"
     },
+    {"key": "speakerPreset", "label": "Klangverteilung", "type": "choice", "default": "individual", "options": [["individual", "Individuell"], ["natural", "Motor vorn / Auspuff hinten"], ["front", "Vorn betont"], ["rear", "Hinten betont"], ["touring", "MATCH Touring"]], "group": "Lautsprecher"},
+    {"key": "frontGain", "label": "Vorne · PCM-Pegel", "type": "number", "default": 100, "steps": [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 100], "unit": "%", "group": "Lautsprecher", "when": {"speakerPreset": "individual"}},
+    {"key": "rearGain", "label": "Hinten · PCM-Pegel", "type": "number", "default": 100, "steps": [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 100], "unit": "%", "group": "Lautsprecher", "when": {"speakerPreset": "individual"}},
+    {"key": "centerGain", "label": "Center · PCM-Pegel", "type": "number", "default": 100, "steps": [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 100], "unit": "%", "group": "Lautsprecher", "when": {"speakerPreset": "individual"}},
     {
       "key": "balance",
       "label": "Balance links / rechts",

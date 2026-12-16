@@ -333,3 +333,15 @@ test('Background sends nonzero engine PCM through the real output protocol and s
     await new Promise(resolve => setTimeout(resolve, 60));
     assert.equal(blocks.length, count);
 });
+
+test('Installed runtime chooses the graphic entry directly when renderer ready and native entry when unavailable',()=>{
+    const source=fs.readFileSync(path.join(kit,'mgu.js'),'utf8');
+    const start=source.indexOf('const entryScreen = () => {');
+    const end=source.indexOf('let entryUuids',start);
+    assert.ok(start>0&&end>start);
+    const choose=new Function('SPEC','settings','display','mainName',source.slice(start,end)+'return entryScreen();');
+    assert.equal(choose(spec,{get:()=>true},{ownable:()=>true,blocked:false},'MAIN'),'MAIN');
+    assert.equal(choose(spec,{get:()=>true},{ownable:()=>false,blocked:false},'MAIN'),'NATIVE');
+    assert.equal(choose(spec,{get:()=>true},{ownable:()=>true,blocked:true},'MAIN'),'NATIVE');
+    assert.equal(choose(spec,{get:()=>false},{ownable:()=>true,blocked:false},'MAIN'),'NATIVE');
+});

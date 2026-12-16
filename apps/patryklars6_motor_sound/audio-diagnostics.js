@@ -113,7 +113,7 @@ class AudioDiagnostics {
             }
             this.service = next;
             this.error = null;
-            this.message = this.service.routeError ? audioErrorText(this.service.routeError.code) : 'Dienst erreichbar · Fahrzeugausgabe separat prüfen';
+            this.message = this.settings.get('audioRoute') === 'carplay' ? 'CarPlay Mix: '+(this.output.detail || 'Ausgabe noch nicht verbunden') : this.service.routeError ? audioErrorText(this.service.routeError.code) : 'Dienst erreichbar · Fahrzeugausgabe separat prüfen';
         } catch (error) {
             this.service = null; this.error = { code: error.code || 'DIAG_FAILED', message: error.message };
             this.message = audioErrorText(this.error.code) || error.message;
@@ -134,7 +134,7 @@ class AudioDiagnostics {
             transport: { route: this.output.route || 'standard', detail: this.output.detail || null, state: this.output.state, pcmChannels: this.output.channels,
                 bytesQueuedToSocket: this.output.acceptedBytes || 0, blocks: this.output.blocks || 0 },
             vehicle: data, signalDiagnostics: this.vehicle.diagnostics ? this.vehicle.diagnostics() : null,
-            configuration: cfg ? { enabled: cfg.enabled, profileId: cfg.profileId, automatic: cfg.auto, audioPack: cfg.audioPack, audioRoute: cfg.audioRoute, soundEngine: cfg.soundEngine, studioProfile: cfg.studioProfile, mixPriority: cfg.mixPriority,
+            configuration: cfg ? { zones: cfg.zones, enabled: cfg.enabled, profileId: cfg.profileId, automatic: cfg.auto, audioPack: cfg.audioPack, audioRoute: cfg.audioRoute, soundEngine: cfg.soundEngine, studioProfile: cfg.studioProfile, mixPriority: cfg.mixPriority,
                 level: cfg.level, limit: cfg.limit, voice: cfg.voice, routes: cfg.routes } : null,
             applicationGate: this.gate(), amplifierSelection: { value: this.settings.get('speakers'), source: 'user setting', automaticallyVerified: false },
             testResult: this.testResult, audibleOutputAutomaticallyVerified: false };
@@ -176,6 +176,7 @@ class AudioDiagnostics {
     }
     async select() {
         if (await this.operation({ op: 'select', device: this.selected, channels: this.channelChoice, approvedOverlay: true })) {
+            this.settings.set('audioRoute','standard');
             this.page = 'root'; this.offset = 0; this.output.retry(); await this.refresh();
         }
     }
@@ -191,6 +192,7 @@ class AudioDiagnostics {
                     await new Promise(resolve => setTimeout(resolve, 150));
                 }
             }
+            if (result && this.settings.set) this.settings.set('audioRoute','standard');
             this.page = 'root'; this.offset = 0;
         } catch (error) { this.message = audioErrorText(error.code) || error.message; }
         finally { this.changingMode = false; this.output.retry(); this.version++; }
@@ -254,9 +256,12 @@ class AudioDiagnostics {
             row('diag-export-path', 'USB-Export bei Diagnoseausfall', this.service ? 'Über Audio-Dienst möglich, falls USB eingebunden/beschreibbar' : 'Lokal speichern; Verfügbarkeit beider Zugänge im Bericht')
         ];
         if (this.page === 'modes') return [
-            row('mode-current', 'Gewählter Audiomodus', media ? 'BMW-Medienquelle · Stereo' : route.device ? 'Separater Mischpfad' : 'Noch kein Audioweg ausgewählt'),
+            row('mode-current', 'Gewählter Audiomodus', this.settings.get('audioRoute') === 'carplay' ? 'CarPlay Mix · '+(this.output.detail || 'noch nicht verbunden') : media ? 'BMW-Medienquelle · Stereo' : route.device ? 'Separater Mischpfad' : 'Noch kein Audioweg ausgewählt'),
+            row('mode-check', 'Audioweg prüfen · ohne Aktivierung', 'Geräte, Medienquelle und Audiomanager anzeigen', () => open('route-check')),
             row('mode-media', 'BMW-Medienquelle einrichten', 'Stereo · ersetzt Musikquelle · folgt BMW-Lautstärke', () => open('media-consent')),
             row('mode-overlay', 'Separaten Mischpfad wählen', 'Bestehender Modus für nachgewiesene Overlay-Ausgänge', () => open('devices')),
+            row('mode-carplay', 'CarPlay Mix (Equalizer DSP)', this.settings.get('audioRoute') === 'carplay' ? 'Ausgewählt · laufende CarPlay-Musik erforderlich' : 'Nur bei installiertem kompatiblem Equalizer DSP', () => {this.settings.set('audioRoute','carplay');this.output.retry();this.version++;}),
+            row('mode-standard', 'LUXO Audio verwenden', this.settings.get('audioRoute') !== 'carplay' ? 'Ausgewählt · freigegebenen Ausgang wählen' : 'Zum LUXO Audio-Dienst wechseln', () => {this.settings.set('audioRoute','standard');this.output.retry();this.version++;}),
             row('mode-limit', 'ID7-Unterstützung', 'Prüfung tatsächlicher Kataloge, Quellen und PCMs; keine pauschale Freigabe')
         ];
         if (this.page === 'media-consent') return [
@@ -286,7 +291,9 @@ class AudioDiagnostics {
         })).concat([row('usb-note', 'USB-Erkennung', usbMounts.length ? 'Nur vorhandene USB-Mounts; keine Formatierung' : this.supportError && !this.service ? 'Diagnosezugang fehlt · Bericht lokal speichern; Fehlerseite fotografieren' : 'Kein beschreibbarer USB-Mount erkannt')]);
         const mapping = route.speakerMappingVerified ? 'Vom Benutzer nach Kanaltest bestätigt' : 'Nicht am Lautsprecher überprüft';
         const local = this.local || {}, component = local.component || {}, socketInfo = local.socket || {};
-        return [row('refresh', 'Diagnose aktualisieren', this.busy ? 'Läuft' : this.message, () => this.refresh()),
+        return [row('setup-first', 'Audio einrichten', route.device && !service.routeError ? 'Audioweg gewählt · Lautsprecher prüfen' : 'Kein bestätigter Ausgang · hier einrichten', () => open('modes')),
+            row('route-first', 'Gefundene Audiogeräte prüfen', (inventory.devices || []).length + ' sichtbare PCMs · keine automatische Freigabe', () => open('devices')),
+            row('refresh', 'Diagnose aktualisieren', this.busy ? 'Läuft' : this.message, () => this.refresh()),
             row('independent', 'Unabhängiger Diagnosezugang', this.support ? 'Erreichbar · ohne PCM-Prozess' : this.supportError ? this.supportError.code + ' · Dateipfad anzeigen' : 'Noch nicht geprüft', () => open('diagnostic-path')),
             row('installed', 'Audio-Dienst installiert', component.installed === true ? component.version : component.installed === false ? 'Nicht gefunden' : 'Unbekannt · ' + (component.error || 'noch nicht geprüft')),
             row('started', 'Audio-Dienst gestartet / erreichbar', service.serviceStarted ? 'Ja · PID ' + service.pid : 'Nicht bestätigt · ' + (this.error ? this.error.code : 'noch nicht geprüft')),

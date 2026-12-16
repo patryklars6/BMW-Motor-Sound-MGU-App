@@ -1,8 +1,22 @@
 # BMW Motor Sound MGU App
 
-## NEUES UPDATE · LUXO Motor Sound 0.5.1
+## UPDATE 0.5.2 · Bedienung und Audioweg
 
-**16. Dezember 2026 · Für BMW iDrive 7 · Jetzt über die bestehende MGU-Store-Quelle verfügbar**
+**Aktuelles MGU-Store-Update für ID7.** Bestehende Quelle aktualisieren, Branch beibehalten, 0.5.2 installieren.
+
+- Start direkt in die LUXO-Grafik bei verfügbarer kompatibler Touch-Oberfläche. Native Rückfallebene bleibt erhalten, bei spätem Rendererstart erneuter automatischer Wechsel.
+- Größere Schrift, Regler und zweizeilige Audio-Diagnose. „Audio einrichten“ und gefundene Geräte stehen direkt vorn.
+- Lautsprecher-Vorlagen plus individuell einstellbare PCM-Pegel für vorn, hinten und Center. Beide Soundengines wenden diese Pegel an. 4/5-Kanal-Pfad und bestätigte Lautsprecherzuordnung vorausgesetzt; Stereo bietet nur Links/Rechts.
+- Fahrzeugbefund G31 mit ID7/RAM: Audio-Dienst 0.4.1 erreichbar, Socket erfolgreich, kein Audioweg gewählt, 0 PCM-Blöcke und keine aktive ALSA-Ausgabe. Kein automatischer Wechsel auf unbekannte OEM-Ausgänge. Der tatsächliche Mischpfad bleibt offen.
+- Real V8, bisherige Klangprofile, App-ID und Einstellungen bleiben erhalten.
+
+[Einrichtung und Diagnose](docs/installation-mgu-store.md). **146 Prüfungen bestanden:** 91 JavaScript, 39 Python, 16 Store/Deployer ([Prüfprotokoll](docs/validation/store-preflight-0.5.2.json)). Die tatsächliche Tonwiedergabe am Fahrzeug ist nicht bestätigt.
+
+[Neue Startseite](docs/screenshots/0.5.2/hauptmenue.png) · [Audio-Diagnose](docs/screenshots/0.5.2/audio-diagnose.png) · [Lautsprecher-Einstellungen](docs/screenshots/0.5.2/lautsprecher.png) (Software-Aufnahmen ohne Fahrzeugverbindung).
+
+## Vorheriges Update · LUXO Motor Sound 0.5.1
+
+**16. Dezember 2026 · Für BMW iDrive 7 · Historischer Stand – nun 0.5.2 verwenden**
 
 ### Was ist neu?
 
@@ -98,7 +112,7 @@ Voraussetzung ist der Community-Store [robertnisipeanu/mgu-store](https://github
 
 1. Im BMW den **MGU Store** öffnen und die vorhandene Quelle `patryklars6/BMW-Motor-Sound-MGU-App` aktualisieren. Falls die Quelle noch fehlt: **Einstellungen → Quelle hinzufügen / Settings → Add source**, Repository-Namen eintragen.
 2. Den bereits für diese Installation gewählten Branch beibehalten, damit der Store das Paket der vorhandenen Quelle zuordnet.
-3. Bei **LUXO Motor Sound** die angebotene Version **0.5.1** prüfen und **Aktualisieren** wählen. Nur bei bisher fehlgeschlagener Erstinstallation **Installieren** wählen. Eine Deinstallation ist nicht vorgesehen.
+3. Bei **LUXO Motor Sound** die angebotene Version **0.5.2** prüfen und **Aktualisieren** wählen. Nur bei bisher fehlgeschlagener Erstinstallation **Installieren** wählen. Eine Deinstallation ist nicht vorgesehen.
 4. Der echte Store plant `mgu-python >= 1.0.2`, danach **`luxo-motor-audio >= 0.4.1`**, danach die vorhandene App. Bereits ausreichend neue Komponenten werden übersprungen. Das Audio-Paket enthält **zwei getrennte socket-aktivierte Dienste**: PCM-Ausgabe und Diagnose/USB-Export. Beide werden über das Tool-Manifest eingerichtet; keine manuelle Dienstinstallation ist vorgesehen. Die Python-Laufzeit muss bereits vorhanden oder aus einer Store-Quelle verfügbar sein, sonst verweigert der Store den Plan. Falls ausstehende Dienste gemeldet werden, den Store-Hinweis zum nächsten regulären Head-Unit-Start beachten. Keine erzwungenen Neustarts während der Fahrt.
 5. Die App öffnen. Sie öffnet bei kompatiblem Renderer im Vordergrund automatisch das Cockpit, andernfalls das **native BMW-Menü**. Unter **Audio-Diagnose** Dienstversion, Erreichbarkeit, Socket und Fehler prüfen. Die Diagnose läuft auch nach dem App-Start automatisch.
 6. Bei verfügbarem kompatiblem `mgu-render/1` mit Touch-Routing öffnet sich die **LUXO-Oberfläche** automatisch; sie ist auch im BMW-Menü auswählbar. Jede grafische Unterseite besitzt **Zurück**, **Hauptmenü** und **BMW-Menü**. Bei Renderer-Ausfall steht das native Menü als Rückfallebene bereit.

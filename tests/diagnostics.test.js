@@ -285,3 +285,13 @@ test('Real Python bridge protocol receives synthesized engine PCM at a host sink
     assert.equal(errors, '');
     output.close();
 });
+
+test('Unconfigured audio exposes route setup first without silently selecting an output',()=>{
+    const choices=[];const d=new AudioDiagnostics({spec,output:{retry(){}},settings:{get(){return 'standard';},set(k,v){choices.push([k,v]);}},vehicle:{snapshot:()=>({})}});
+    d.maybeRefresh=()=>{};
+    d.service={routeError:{code:'ROUTE_NOT_SELECTED'},routeAssessment:{state:'not-selected'},inventory:{devices:[]}};
+    assert.equal(d.rows()[0].id,'setup-first');d.rows()[0].action();
+    assert.equal(d.page,'modes');assert.deepEqual(choices,[]);
+    d.rows().find(row=>row.id==='mode-check').action();
+    assert.equal(d.page,'route-check');assert.deepEqual(choices,[]);
+});
