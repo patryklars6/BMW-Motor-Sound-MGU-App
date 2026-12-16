@@ -1,16 +1,29 @@
 # BMW Motor Sound MGU App
 
-## LUXO 0.5.1 – Real V8 und Musik-Mix (Fahrzeugtest)
+## NEUES UPDATE · LUXO Motor Sound 0.5.1
 
-**Aktuell:** Quelle im MGU Store aktualisieren, bisherigen Branch beibehalten, Version **0.5.1** auswählen. Keine Deinstallation. [Installation](docs/installation-mgu-store.md).
+**16. Dezember 2026 · Für BMW iDrive 7 · Jetzt über die bestehende MGU-Store-Quelle verfügbar**
 
-- **Studio entdecken → Real V8 · NOVITEC:** 16 echte, bearbeitete Aufnahme-Loops aus dem NOVITEC-Lamborghini-Temerario-Auspuffmitschnitt (acht Last- und acht Schubstufen). Kein synthetischer Motoroszillator in diesem Profil. Kontinuierliche Tonhöhen-/Lastüberblendung mit echten Fahrzeug-RPM und Drehmoment/Pedal. Die RPM-Anker der Quelle sind geschätzt, keine gemessenen Prüfstands-RPM. Motor und Auspuff wurden gemeinsam aufgenommen; die beiden Regler ändern abgeleitete Frequenzanteile, keine getrennt aufgenommenen Tonspuren.
-- 120 ms weiche Übergänge bei Studio-Profilwechsel, maximal zwei aktive Stimmen. Bei fehlenden Motor-/RPM-Daten oder Stummschaltung sofort stumm.
-- **Musik / Motorsound**: Hintergrund (Standard, 50 % der individuell eingestellten Motorsound-Verstärkung), Ausgewogen (78 %), Kräftig (100 %). Bestehender App-Pegel und Pegelgrenze bleiben separat gespeichert. Die Einstellung ändert nur den Motorsound, nicht das Musiksignal. Kein automatischer Lautheitsvergleich mit der Musik möglich. CarPlay-Mix bleibt optional und setzt laufende CarPlay-Musik plus kompatiblen Equalizer DSP voraus.
-- Real V8 hat eigene Motor-, Auspuff- und Bass-EQ-Einstellungen. Alle bisherigen Klangprofile sind weiterhin verfügbar; ihr Inhalt wird nicht als BMW-Originalaufnahme ausgegeben.
-- [Aufnahmequelle und Lizenz](apps/patryklars6_motor_sound/real-v8/ATTRIBUTION.md) (NOVITEC, CC BY 3.0, verarbeiteter Quellpack mit RPM-Schätzungen).
-- **Host-Prüfung:** 88 JavaScript-, 39 Python- und 16 echte Store-/Deployer-Prüfungen bestanden ([Store-Protokoll](docs/validation/store-preflight-0.5.1.json)). Hörprobe wurde mit simuliertem RPM-/Lastverlauf aus dem gebauten Programm erzeugt. Die tatsächliche Klangqualität, Audioausgabe und das Update auf der Head Unit sind nicht am BMW bestätigt. Erste Einrichtung und Prüfung nur im Stand bei geringem Pegel.
+### Was ist neu?
 
+- **Neues Soundprofil: Real V8 · NOVITEC** – auf Basis echter Motor- und Auspuffaufnahmen eines Lamborghini Temerario mit NOVITEC-Auspuff. 16 bearbeitete Aufnahme-Loops für Last und Schub; kein synthetischer Motoroszillator in diesem Profil.
+- Dynamische Klangwiedergabe anhand echter Fahrzeug-RPM und, sofern verfügbar, Drehmoment oder Gaspedal. Die Drehzahl-Anker der Aufnahmen sind geschätzt.
+- Sanfte Studio-Profilwechsel durch eine 120-ms-Überblendung.
+- Drei Musik-Mix-Stufen: **Hintergrund**, **Ausgewogen**, **Kräftig**. Der Motorsound-Pegel und die Pegelgrenze sind individuell einstellbar. Musik wird nicht automatisch gemessen oder leiser geregelt.
+- Separate EQ-Regler für Motor-, Auspuff- und Bassanteil. Motor und Auspuff stammen aus einer gemeinsamen Aufnahme.
+- Alle 24 bisherigen Studio-Klänge, Aufnahmeprofile und gespeicherten Einstellungen bleiben erhalten.
+- Keine fest abgespielte MP3-Hörprobe in der App. Der eigentliche Klang reagiert auf die Fahrzeugdaten, auch im Stand bei laufendem Motor und gültigen Signalen. Bei fehlenden Motor-/RPM-Daten oder Stummschaltung bleibt die Ausgabe stumm.
+
+### Update installieren
+
+1. Bestehende Quelle im MGU Store aktualisieren (Branch beibehalten).
+2. **LUXO Motor Sound 0.5.1** auswählen und aktualisieren. Keine Deinstallation nötig.
+3. In der App **Studio entdecken → Real V8 · NOVITEC** wählen.
+4. Zum Einstieg den Musik-Mix **Hintergrund** und einen geringen Pegel einstellen.
+
+[Installationsanleitung](docs/installation-mgu-store.md) · [Aufnahmequelle und Lizenz](apps/patryklars6_motor_sound/real-v8/ATTRIBUTION.md)
+
+**Teststand:** 143 Software- und Store-Prüfungen bestanden (88 JavaScript, 39 Python, 16 Store/Deployer). [Prüfprotokoll](docs/validation/store-preflight-0.5.1.json). Der Hör- und Update-Test auf der tatsächlichen MGU steht noch aus. Die optionale CarPlay-Mischung setzt laufende CarPlay-Musik und kompatiblen Equalizer DSP voraus. Die erste Einrichtung und Klangprüfung bitte im Stand bei geringem Pegel.
 
 ## LUXO Studio 0.5.0 – Fahrzeugtest
 
@@ -75,22 +88,7 @@ Die fünf Grundprofile verwenden verschiedene Aufnahmequellen: V6, V8, ein zweit
 5. Unter **Motor** bei Bedarf **Nachklang bei Motor aus und P** einschalten und dessen Lautstärke wählen. Er läuft einmalig maximal **0,85 Sekunden**, wenn nach zuvor erkanntem Motorlauf **Motor aus, frische RPM 0, Geschwindigkeit 0 und P** vorliegen. Fehlende Werte, Bewegung, Stummschaltung oder der Aus-Schalter brechen ihn ab. Ein App-Kaltstart bei bereits abgestelltem Motor erzeugt keinen Abschlusssound.
 6. **Dauerbetrieb:** Die Audiofunktion läuft unabhängig vom geöffneten Grafikmenü im vorhandenen Hintergrundteil; `autostart` bleibt aktiv. Das bedeutet Betrieb bei laufender MGU, gültiger Drehzahl und laufendem Motor. Beim Verlassen des Menüs wird die normale Soundengine nicht angehalten. Die App hält eine schlafende/abgeschaltete Head Unit nicht künstlich wach und setzt sich nicht über deren Beendigung hinweg. Langzeitbetrieb und Aufwachen sind auf deiner MGU noch zu prüfen.
 
-Für die untenstehenden Hörproben: App-Pegel/Pegelgrenze **60 %**, Pop-Intensität **70 %**, Härte **95 %**, Häufigkeit **60 %**, Turbo **45 %**, Gaswegnahme **70 %**, Beschleunigungsanteil **65 %**. Das sind nachvollziehbare Vorschau-Einstellungen, keine beim Update erzwungene Änderung deiner gespeicherten Werte. Die allgemeinen Pegelgrenzen gelten weiterhin auch für Knall- und Schaltgeräusche.
-
-## Abgelehnte Arbeitsproben · nicht fertiger Klang
-
-**Diese Dateien dokumentieren den verworfenen Klangstand und werden nicht als neues fertiges Ergebnis angeboten.** Diese sechs Dateien wurden aus der **tatsächlich gebauten App-Engine** erzeugt. Die zugrunde liegenden Aufnahmequellen sind echt veröffentlichte Fahrzeugaufnahmen; der Drehzahl-/Pedal-/Gangverlauf ist ausdrücklich nur eine erfundene Hörproben-Sequenz. **Keine Live-Fahrzeugdaten und kein Nachweis von Ton aus einem BMW.** MP3 wurde für den Download aus der PCM-Ausgabe erzeugt; es gibt keine ergänzte Soundspur und keine Lautheitsnormalisierung. Bei ca. **5,5 und 17 s** liegt ein Hochschalten vor, bei **11 und 19 s** Gaswegnahme, bei **12 s** ein Herunterschalten und bei **22 s** ein bestätigter Motorstopp im Vorschau-Datensatz.
-
-| Klangprofil | Hörprobe |
-| --- | --- |
-| V6 Sound | [24 Sekunden anhören/herunterladen](docs/audio/0.4.0/LUXO-0.4.0-V6.mp3) |
-| V8 Sound | [24 Sekunden anhören/herunterladen](docs/audio/0.4.0/LUXO-0.4.0-V8.mp3) |
-| BMW M5 F90 – Klangabstimmung | [24 Sekunden anhören/herunterladen](docs/audio/0.4.0/LUXO-0.4.0-M5-F90-Klangabstimmung.mp3) |
-| BMW M Sound – Klangabstimmung | [24 Sekunden anhören/herunterladen](docs/audio/0.4.0/LUXO-0.4.0-M-Sound-Klangabstimmung.mp3) |
-| Sport Diesel | [24 Sekunden anhören/herunterladen](docs/audio/0.4.0/LUXO-0.4.0-Sport-Diesel.mp3) |
-| Individual – V6-Basis, tiefe Abstimmung | [24 Sekunden anhören/herunterladen](docs/audio/0.4.0/LUXO-0.4.0-Individual.mp3) |
-
-[Hörproben-Protokoll und Prüfsummen](docs/audio/0.4.0/previews.json) · [Audioquellen, Autoren und Lizenzen](docs/audio-sources-0.4.0.md)
+Die früheren, nicht freigegebenen 0.4.0-Arbeitsproben werden hier nicht mehr als Hörproben angeboten. Die technischen Quellen- und Lizenznachweise bleiben erhalten: [Audioquellen, Autoren und Lizenzen](docs/audio-sources-0.4.0.md).
 
 ## Installation und Update über den MGU Store
 
